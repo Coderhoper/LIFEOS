@@ -205,7 +205,8 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
         <div className="panel-heading"><h2>Personal information</h2></div>
         <div className="avatar-editor">
           {signedAvatar ? <img className="avatar-image" src={signedAvatar} alt="Your profile avatar" /> : <div className="avatar large">{profile.full_legal_name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>}
-          <label className="secondary-button upload-button">Upload avatar<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file) }} /></label>
+          <label className="secondary-button upload-button">Choose avatar<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file); event.currentTarget.value = '' }} /></label>
+          <label className="secondary-button upload-button">Take photo<input type="file" accept="image/*" capture="user" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file); event.currentTarget.value = '' }} /></label>
           {profile.avatar_path && <button className="danger-link" onClick={() => void removeAvatar()}>Remove avatar</button>}
           <span className="field-hint">Private image, signed access expires after 60 seconds.</span>
         </div>

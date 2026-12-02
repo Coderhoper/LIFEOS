@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { supabase } from '../integrations/supabase/client'
 import { EmptyState } from './EmptyState'
 import { ConfirmDialog } from './ConfirmDialog'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
+import { useAuth } from '../auth/AuthContext'
 
 export type FieldConfig = {
   key: string
@@ -11,6 +13,7 @@ export type FieldConfig = {
   type?: 'text' | 'textarea' | 'date' | 'number' | 'checkbox' | 'select' | 'array'
   required?: boolean
   options?: string[]
+  optionLabels?: Record<string, string>
 }
 
 type Props = {
@@ -18,6 +21,8 @@ type Props = {
   table: string
   fields: FieldConfig[]
   requiredFields: string[]
+  offlineSensitive?: boolean
+  initiallyCreating?: boolean
 }
 
 type Row = Record<string, unknown> & { id: string }
@@ -29,17 +34,33 @@ function display(value: unknown) {
   return String(value)
 }
 
-export function CrudSection({ title, table, fields, requiredFields }: Props) {
+function defaultValues(fields: FieldConfig[], table: string) {
+  return Object.fromEntries(fields.map((field) => [
+    field.key,
+    field.type === 'checkbox'
+      ? (table === 'notification_rules' && field.key === 'enabled')
+        || (table === 'income_sources' && field.key === 'is_active')
+      : table === 'skills' && field.key === 'learning_status' ? 'unset'
+        : table === 'exchange_rates' && field.key === 'source' ? 'manual'
+          : table === 'notification_rules' && field.key === 'channel' ? 'in_app'
+            : table === 'notification_rules' && field.key === 'minutes_before' ? '10'
+              : ['trading_accounts','trading_instruments','trading_strategies'].includes(table) && field.key === 'is_active' ? true : '',
+  ]))
+}
+
+export function CrudSection({ title, table, fields, requiredFields, offlineSensitive = false, initiallyCreating = false }: Props) {
+  const { session } = useAuth()
   const queryClient = useQueryClient()
+  const isOnline = useOnlineStatus()
   const [editing, setEditing] = useState<Row | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(initiallyCreating)
   const [pendingDelete, setPendingDelete] = useState<Row | null>(null)
-  const [values, setValues] = useState<Record<string, string | boolean>>({})
+  const [values, setValues] = useState<Record<string, string | boolean>>(() => defaultValues(fields, table))
   const [errorMessage, setErrorMessage] = useState('')
 
   const records = useQuery({
-    queryKey: ['profile-records', table],
-    enabled: Boolean(supabase),
+    queryKey: ['profile-records', session?.user.id, table],
+    enabled: Boolean(supabase && session),
     queryFn: async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const { data, error } = await supabase.from(table).select('*').order('created_at', { ascending: true })
@@ -51,6 +72,7 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
   const save = useMutation({
     mutationFn: async (payload: Record<string, unknown>) => {
       if (!supabase) throw new Error('Supabase is not configured.')
+      if (offlineSensitive && !isOnline) throw new Error('Connect to the internet before changing financial records.')
       const request = editing
         ? supabase.from(table).update(payload).eq('id', editing.id)
         : supabase.from(table).insert(payload)
@@ -58,7 +80,7 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
       if (error) throw error
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['profile-records', table] })
+      await queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, table] })
       setEditing(null)
       setCreating(false)
       setValues({})
@@ -69,12 +91,13 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
 
   const remove = useMutation({
     mutationFn: async (record: Row) => {
+      if (offlineSensitive && !isOnline) throw new Error('Connect to the internet before changing financial records.')
       if (!supabase) throw new Error('Supabase is not configured.')
       const { error } = await supabase.from(table).delete().eq('id', record.id)
       if (error) throw error
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['profile-records', table] })
+      await queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, table] })
       setPendingDelete(null)
     },
     onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Could not delete this record.'),
@@ -82,10 +105,7 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
 
   function startCreate() {
     setEditing(null)
-    setValues(Object.fromEntries(fields.map((field) => [
-      field.key,
-      field.type === 'checkbox' ? false : table === 'skills' && field.key === 'learning_status' ? 'unset' : table === 'exchange_rates' && field.key === 'source' ? 'manual' : '',
-    ])))
+    setValues(defaultValues(fields, table))
     setErrorMessage('')
     setCreating(true)
   }
@@ -104,11 +124,17 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (offlineSensitive && !isOnline) {
+      setErrorMessage('Connect to the internet before changing financial records.')
+      return
+    }
     const schema = z.object(Object.fromEntries(fields.map((field) => [
       field.key,
       field.type === 'checkbox'
         ? z.boolean()
-        : field.required ? z.string().trim().min(1, `${field.label} is required`) : z.string(),
+        : field.required || requiredFields.includes(field.key)
+          ? z.string().trim().min(1, `${field.label} is required`)
+          : z.string(),
     ])))
     const parsed = schema.safeParse(values)
     if (!parsed.success) {
@@ -130,7 +156,7 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
 
   const formOpen = creating || Boolean(editing)
   return (
-    <section className="panel crud-section">
+    <section className={`panel crud-section ${formOpen ? 'mobile-sheet-open' : ''}`}>
       <div className="panel-heading"><h2>{title}</h2><button className="secondary-button compact" onClick={startCreate}>Add</button></div>
       {records.isPending && <div className="skeleton-list"><span /><span /></div>}
       {records.isError && <p className="inline-error" role="alert">{records.error.message}</p>}
@@ -140,7 +166,7 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
           <div className="record-card-main"><strong>{display(record[requiredFields[0]])}</strong>
             <div className="record-meta">{fields.slice(1, 4).map((field) => <span key={field.key}>{field.label}: {display(record[field.key])}</span>)}</div>
           </div>
-          <div className="record-actions"><button onClick={() => startEdit(record)}>Edit</button><button className="danger-link" onClick={() => setPendingDelete(record)}>Delete</button></div>
+          <div className="record-actions"><button onClick={() => startEdit(record)}>Edit</button><button className="danger-link" disabled={offlineSensitive && !isOnline} onClick={() => setPendingDelete(record)}>Delete</button></div>
         </article>
       ))}</div>}
       {formOpen && <form className="record-form" onSubmit={submit}>
@@ -151,14 +177,14 @@ export function CrudSection({ title, table, fields, requiredFields }: Props) {
               {field.type === 'checkbox' ? <input type="checkbox" checked={Boolean(values[field.key])} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.checked }))} /> :
                 field.type === 'textarea' ? <textarea value={String(values[field.key] ?? '')} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} /> :
                 field.type === 'select' ? <select value={String(values[field.key] ?? '')} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}>
-                  <option value="">Not set</option>{field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
+                  <option value="">Not set</option>{field.options?.map((option) => <option key={option} value={option}>{field.optionLabels?.[option] ?? option}</option>)}
                 </select> :
                 <input type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'} min={field.type === 'number' ? 0 : undefined} value={String(values[field.key] ?? '')} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} />}
             </label>
           ))}
         </div>
         {errorMessage && <p className="inline-error" role="alert">{errorMessage}</p>}
-        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setEditing(null); setCreating(false); setErrorMessage('') }}>Cancel</button><button type="submit" className="primary-button" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save record'}</button></div>
+        <div className="form-actions"><button type="button" className="secondary-button" onClick={() => { setEditing(null); setCreating(false); setErrorMessage('') }}>Cancel</button><button type="submit" className="primary-button" disabled={save.isPending || (offlineSensitive && !isOnline)}>{save.isPending ? 'Saving…' : 'Save record'}</button></div>
       </form>}
       <ConfirmDialog open={Boolean(pendingDelete)} title="Delete this record?" description="This record will be permanently removed." confirmLabel="Delete" onCancel={() => setPendingDelete(null)} onConfirm={() => pendingDelete && remove.mutate(pendingDelete)} busy={remove.isPending} />
     </section>

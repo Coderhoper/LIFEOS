@@ -8,10 +8,12 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:rls": "node tests/rls.test.mjs"
+    "test:rls": "node tests/rls.test.mjs",
+    "test:trading": "node --test tests/trading.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.4",
     "clsx": "^2.1.1",
@@ -23,6 +25,7 @@
     "react-hook-form": "^7.92.0",
     "react-router-dom": "^7.18.7",
     "recharts": "^3.11.3",
+    "rrule": "^2.8.1",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
@@ -35,6 +38,7 @@
     "oxlint": "^1.94.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

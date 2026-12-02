@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, Menu, Settings, Target, TrendingUp, UserRound, WalletCards } from 'lucide-react'
+import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Target, TrendingUp, UserRound, WalletCards, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings } from '../hooks/useApplicationSettings'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { supabase } from '../integrations/supabase/client'
 import { GlobalSearch } from '../components/GlobalSearch'
 import { NotificationMenu } from '../components/NotificationMenu'
 import { QuickAddMenu } from '../components/QuickAddMenu'
+import { OfflineBanner } from '../components/OfflineBanner'
+import { SessionLock } from '../components/SessionLock'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { usePwaInstall } from '../pwa/PwaInstallContext'
 
 const items = [
   ['Overview','/',LayoutDashboard], ['My Profile','/profile',UserRound], ['Goals','/goals',Goal],
@@ -21,16 +25,34 @@ const items = [
   ['Reports','/reports',BriefcaseBusiness], ['Settings','/settings',Settings],
 ] as const
 
+const mobileTabs = [
+  ['Overview', '/', LayoutDashboard],
+  ['Goals', '/goals', Goal],
+  ['Money', '/income', CircleDollarSign],
+  ['Trade', '/forex', TrendingUp],
+] as const
+
 export function AppShell() {
   const [collapsed,setCollapsed] = useState(false)
-  const [mobileOpen,setMobileOpen] = useState(false)
+  const [moreOpenAtPath,setMoreOpenAtPath] = useState<string | null>(null)
   const [userMenuOpen,setUserMenuOpen] = useState(false)
   const [signOutError,setSignOutError] = useState('')
+  const [installError,setInstallError] = useState('')
   const { session, signOut, seedError } = useAuth()
   const settings = useApplicationSettings()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
+  const moreOpen = moreOpenAtPath === location.pathname
+  const isOnline = useOnlineStatus()
+  const { canInstall, isInstalled, promptInstall } = usePwaInstall()
+  const [installDismissed, setInstallDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('lifeos-install-banner-dismissed') === 'true'
+    } catch {
+      return false
+    }
+  })
   const theme = settings.data?.theme ?? 'dark'
   const savedTheme = settings.data?.theme
   const initials = session?.user.email?.slice(0, 2).toUpperCase() ?? 'LO'
@@ -38,6 +60,14 @@ export function AppShell() {
   useEffect(() => {
     if (savedTheme) document.documentElement.classList.toggle('light', savedTheme === 'light')
   }, [savedTheme])
+
+  useEffect(() => {
+    function closeMore(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMoreOpenAtPath(null)
+    }
+    window.addEventListener('keydown', closeMore)
+    return () => window.removeEventListener('keydown', closeMore)
+  }, [])
 
   const updateTheme = useMutation({
     mutationFn: async () => {
@@ -63,23 +93,40 @@ export function AppShell() {
     }
   }
 
+  async function handleInstall() {
+    try {
+      setInstallError('')
+      await promptInstall()
+    } catch (error) {
+      setInstallError(error instanceof Error ? error.message : 'The install prompt could not be opened.')
+    }
+  }
+
+  function dismissInstallBanner() {
+    setInstallDismissed(true)
+    try {
+      localStorage.setItem('lifeos-install-banner-dismissed', 'true')
+    } catch {
+      setInstallError('The install suggestion was dismissed for this session, but could not be saved.')
+    }
+  }
+
   return (
     <div className="app-shell">
-      {mobileOpen && <button className="backdrop" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
-      <aside className={`sidebar ${collapsed?'collapsed':''} ${mobileOpen?'open':''}`}>
+      <aside className={`sidebar ${collapsed?'collapsed':''}`}>
         <div className="brand"><div className="brand-mark">LO</div>{!collapsed&&<div><strong>LIFEOS</strong><span>Command centre</span></div>}</div>
         <button className="collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={18}/></button>
         <nav className="nav-list" aria-label="Primary navigation">
           {items.map(([label,path,Icon]) => (
-            <NavLink key={path} to={path} end={path==='/'} onClick={()=>setMobileOpen(false)} className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
+            <NavLink key={path} to={path} end={path==='/'} className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
               <Icon size={18}/>{!collapsed&&<span>{label}</span>}
             </NavLink>
           ))}
         </nav>
       </aside>
       <main className="main-area">
+        {!isOnline && <OfflineBanner/>}
         <header className="topbar">
-          <button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)} aria-label="Open menu"><Menu size={20}/></button>
           <div className="topbar-title">{pageTitle}</div>
           <GlobalSearch/>
           <div className="topbar-actions">
@@ -100,6 +147,29 @@ export function AppShell() {
         </header>
         <div className="page-content">{seedError && <p className="inline-error" role="alert">{seedError}</p>}<Outlet/></div>
       </main>
+      {canInstall && !isInstalled && !installDismissed && <section className="install-banner" role="status">
+        <div><strong>Install LIFEOS</strong><span>Open your workspace as an app.</span></div>
+        <button className="secondary-button compact" onClick={() => void handleInstall()}>Install</button>
+        <button className="install-dismiss" aria-label="Dismiss install suggestion" onClick={dismissInstallBanner}><X size={18}/></button>
+        {installError && <p className="inline-error" role="alert">{installError}</p>}
+      </section>}
+      <nav className="mobile-tabbar" aria-label="Mobile navigation">
+        {mobileTabs.map(([label,path,Icon]) => <NavLink key={path} to={path} end={path === '/'} className={({isActive}) => `mobile-tab-item ${isActive ? 'active' : ''}`}>
+          <Icon size={20}/><span>{label}</span>
+        </NavLink>)}
+        <button className={`mobile-tab-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpenAtPath(moreOpen ? null : location.pathname)} aria-expanded={moreOpen} aria-label="Open more navigation">
+          <MoreHorizontal size={20}/><span>More</span>
+        </button>
+      </nav>
+      {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpenAtPath(null)}>
+        <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={(event) => event.stopPropagation()}>
+          <div className="mobile-more-heading"><h2 id="mobile-more-title">All sections</h2><button className="icon-button" onClick={() => setMoreOpenAtPath(null)} aria-label="Close navigation"><X size={18}/></button></div>
+          <nav className="mobile-more-list">{items.map(([label,path,Icon]) => <NavLink key={path} to={path} end={path === '/'} onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
+            <Icon size={19}/><span>{label}</span>
+          </NavLink>)}</nav>
+        </section>
+      </div>}
+      <SessionLock session={session} timeoutMinutes={settings.data?.session_timeout_minutes ?? 30}/>
     </div>
   )
 }

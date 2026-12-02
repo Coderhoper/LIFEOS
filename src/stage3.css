@@ -1,0 +1,52 @@
+.stage3-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.stage3-stat{display:grid;gap:8px;min-width:0;padding:16px}
+.stage3-stat>span{color:var(--muted);font-size:11px}
+.stage3-stat>strong{overflow-wrap:anywhere;font-size:clamp(16px,2vw,22px)}
+.stage3-panel{margin:14px 0;padding:16px}
+.stage3-two-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.stage3-chart{width:100%;height:250px;min-width:0}
+.segmented-control{display:flex;gap:4px;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.segmented-control button{min-height:36px;padding:6px 12px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:11px}
+.segmented-control button.active{background:rgba(201,162,75,.14);color:var(--gold)}
+.financial-checkboxes{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.financial-checkboxes label{display:flex;align-items:center;gap:8px}
+.rate-preview{align-self:center}
+.snapshot-action{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.snapshot-action input{max-width:170px}
+.valuation-panel{margin-top:14px}
+.dashboard-actions{display:flex;gap:14px;flex-wrap:wrap}
+.equity-account-select{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}
+.equity-account-select select{max-width:180px;min-height:36px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:inherit;padding:6px 9px}
+.cash-movement-list{margin-top:14px}
+.ambition-progress{height:9px;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.ambition-progress span{display:block;height:100%;border-radius:inherit;background:var(--gold);transition:width .2s ease}
+.ambition-banner{padding:9px 10px;border:1px solid rgba(201,162,75,.3);border-radius:7px;background:rgba(201,162,75,.07);color:#dcc37f;font-size:11px}
+.withdrawal-next-steps{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:12px}
+.withdrawal-next-steps p{flex-basis:100%;margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.contribution-progress{height:10px;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.contribution-progress span{display:block;height:100%;border-radius:inherit;background:var(--gold)}
+.contribution-summary{justify-content:space-between;margin:12px 0}
+.transaction-reversal{display:flex;align-items:center;gap:8px;margin-top:8px}
+.transaction-reversal input{min-height:32px;max-width:260px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:inherit;padding:6px 8px;font-size:11px}
+.forex-investment-step{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;padding-top:10px}
+.forex-investment-step label{display:grid;gap:6px;min-width:min(100%,220px);color:var(--muted);font-size:11px}
+.forex-investment-step select{min-height:36px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:inherit;padding:6px 9px}
+.data-table td small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+@media(max-width:600px){.transaction-reversal{align-items:stretch;width:100%;flex-direction:column}.transaction-reversal input{max-width:none}.contribution-summary{justify-content:flex-start}.forex-investment-step>*{width:100%}}
+
+@media(max-width:900px){
+  .stage3-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:767px){
+  .stage3-two-column{grid-template-columns:1fr}
+  .stage3-panel{padding:12px}
+  .stage3-chart{height:220px}
+  .snapshot-action{width:100%}
+  .snapshot-action input{flex:1}
+  .stage3-stat{padding:12px}
+  .segmented-control button{padding:6px 8px}
+  .valuation-panel.mobile-sheet-open{position:fixed;z-index:80;inset:0;width:100%;height:100dvh;max-height:100dvh;margin:0;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto;border:0;border-radius:0}
+  .form-panel.mobile-sheet-open{position:fixed;z-index:80;inset:0;width:100%;height:100dvh;max-height:100dvh;margin:0;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px);overflow-y:auto;border:0;border-radius:0}
+  .equity-account-select{margin-left:auto}
+}

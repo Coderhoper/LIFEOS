@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { supabase } from '../integrations/supabase/client'
 
 type Notification = { id: string; title: string; body: string | null; read_at: string | null; created_at: string }
+type SchedulerStatus = { status: string; heartbeat_at: string | null }
 
 export function NotificationMenu() {
   const [open, setOpen] = useState(false)
@@ -18,6 +19,17 @@ export function NotificationMenu() {
       const { data, error } = await supabase.from('notifications').select('id,title,body,read_at,created_at').order('created_at', { ascending: false }).limit(20)
       if (error) throw error
       return data as Notification[]
+    },
+  })
+  const scheduler = useQuery({
+    queryKey: ['scheduler-status', session?.user.id],
+    enabled: Boolean(open && supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('integration_status').select('status,heartbeat_at')
+        .eq('integration', 'scheduler').maybeSingle()
+      if (error) throw error
+      return data as SchedulerStatus | null
     },
   })
   const markRead = useMutation({
@@ -35,7 +47,10 @@ export function NotificationMenu() {
       {notifications.isError && <p className="inline-error">{notifications.error.message}</p>}
       {notifications.data?.length === 0 && <p className="field-hint">No notifications yet.</p>}
       <div className="notification-list">{notifications.data?.map((item) => <article key={item.id} className={`notification-item ${item.read_at ? '' : 'unread'}`}><div><strong>{item.title}</strong>{item.body && <p>{item.body}</p>}<small>{new Date(item.created_at).toLocaleString()}</small></div>{!item.read_at && <button className="text-button" onClick={() => markRead.mutate(item.id)}>Mark read</button>}</article>)}</div>
-      <p className="field-hint">Reminder engine: Not configured until a scheduler heartbeat is recorded.</p>
+      {scheduler.isError && <p className="inline-error">Scheduler status unavailable: {scheduler.error.message}</p>}
+      <p className="field-hint">{scheduler.data?.heartbeat_at
+        ? `Scheduler active · Last heartbeat ${new Date(scheduler.data.heartbeat_at).toLocaleString()}`
+        : 'Scheduler: Not configured — waiting for its first heartbeat.'}</p>
     </section>}
   </div>
 }

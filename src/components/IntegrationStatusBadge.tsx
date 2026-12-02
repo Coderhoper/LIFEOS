@@ -1,4 +1,5 @@
 export function IntegrationStatusBadge({ status }: { status: string }) {
-  const label = status === 'connected' ? 'Connected' : status === 'manual' ? 'Manual' : 'Not configured'
-  return <span className={`status-badge ${status === 'connected' ? '' : 'neutral'}`}>{label}</span>
+  const connected = status === 'connected' || status === 'configured'
+  const label = connected ? 'Connected' : status === 'manual' ? 'Manual' : 'Not configured'
+  return <span className={`status-badge ${connected ? '' : 'neutral'}`}>{label}</span>
 }

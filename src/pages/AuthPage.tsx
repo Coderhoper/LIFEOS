@@ -40,7 +40,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
         const { data, error } = await supabase.auth.signUp({
           email: values.email,
           password: values.password,
-          options: { emailRedirectTo: `${window.location.origin}/` },
+          options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
         })
         if (error) throw error
         if (data.session) navigate('/')
@@ -65,7 +65,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
     setMessage('')
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password`,
       })
       if (error) throw error
       setMessage('If the address belongs to an account, a password reset email has been sent.')

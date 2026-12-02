@@ -7,12 +7,15 @@ import { EmptyState } from '../components/EmptyState'
 
 type Widget = { id: string; visible: boolean }
 type ProfileSummary = { full_legal_name: string; headline: string | null }
+type NetWorthSummary = { currency: string; total_assets: number; total_liabilities: number; net_worth: number }
+type IncomeSummary = { month: string; earned_base: number; received_base: number }
+type PortfolioSummary = { currency: string; market_value: number; contributions_usd: number; total_return: number }
 const defaultWidgets: Widget[] = [
-  { id: 'personal', visible: true }, { id: 'goals', visible: true }, { id: 'deadlines', visible: true },
+  { id: 'personal', visible: true }, { id: 'goals', visible: true }, { id: 'productivity', visible: true }, { id: 'deadlines', visible: true },
   { id: 'finance', visible: true }, { id: 'portfolio', visible: true }, { id: 'trading', visible: true },
 ]
 const widgetTitles: Record<string, string> = {
-  personal: 'Personal overview', goals: 'Goals overview', deadlines: 'Upcoming deadlines',
+  personal: 'Personal overview', goals: 'Goals overview', productivity: 'Productivity overview', deadlines: 'Upcoming deadlines',
   finance: 'Financial overview', portfolio: 'Portfolio', trading: 'Forex trading',
 }
 
@@ -41,6 +44,97 @@ export function OverviewPage() {
       const { data, error } = await supabase.from('dashboard_layouts').select('layout').maybeSingle()
       if (error) throw error
       return data?.layout as Widget[] | null
+    },
+  })
+  const goals = useQuery({
+    queryKey: ['dashboard-goals', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_goal_progress').select('goal_id,title,status,progress_pct,is_overdue,is_at_risk')
+      if (error) throw error
+      return data ?? []
+    },
+  })
+  const deadlines = useQuery({
+    queryKey: ['dashboard-deadlines', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_calendar').select('event_id,title,starts_at,source')
+        .in('source', ['goal_deadline', 'goal_milestone']).gte('starts_at', new Date().toISOString())
+        .order('starts_at').limit(5)
+      if (error) throw error
+      return data ?? []
+    },
+  })
+  const productivity = useQuery({
+    queryKey: ['dashboard-productivity', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const from = new Date()
+      from.setDate(from.getDate() - 6)
+      const { data, error } = await supabase.from('v_activity_time').select('duration_minutes,completed_count').gte('activity_date', from.toISOString().slice(0, 10))
+      if (error) throw error
+      return (data ?? []).reduce((total, row) => ({
+        minutes: total.minutes + row.duration_minutes,
+        completed: total.completed + row.completed_count,
+      }), { minutes: 0, completed: 0 })
+    },
+  })
+  const netWorth = useQuery({
+    queryKey: ['dashboard-net-worth', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_net_worth_current').select('currency,total_assets,total_liabilities,net_worth').single()
+      if (error) throw error
+      return data as NetWorthSummary
+    },
+  })
+  const income = useQuery({
+    queryKey: ['dashboard-income-monthly', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date()).slice(0, 7)
+      const { data, error } = await supabase.from('v_income_monthly').select('month,earned_base,received_base')
+        .gte('month', `${month}-01`).order('month').limit(1)
+      if (error) throw error
+      return (data?.[0] ?? null) as IncomeSummary | null
+    },
+  })
+  const trading = useQuery({
+    queryKey: ['dashboard-forex', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_forex_trade_stats')
+        .select('currency,total_trades,win_rate_pct,net_pl,profit_factor').maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+  const portfolio = useQuery({
+    queryKey: ['dashboard-portfolio', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_portfolio_summary').select('*').single()
+      if (error) throw error
+      return data as PortfolioSummary
+    },
+  })
+  const contributions = useQuery({
+    queryKey: ['dashboard-contribution', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_contribution_progress')
+        .select('actual_usd,target_usd,remaining_usd,progress_pct').maybeSingle()
+      if (error) throw error
+      return data
     },
   })
 
@@ -93,6 +187,7 @@ export function OverviewPage() {
     </div>
     {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
     {layout.isError && <p className="inline-error" role="alert">{layout.error.message}</p>}
+    {(goals.isError || deadlines.isError || productivity.isError || netWorth.isError || income.isError || trading.isError || portfolio.isError || contributions.isError) && <p className="inline-error" role="alert">{goals.error?.message ?? deadlines.error?.message ?? productivity.error?.message ?? netWorth.error?.message ?? income.error?.message ?? trading.error?.message ?? portfolio.error?.message ?? contributions.error?.message}</p>}
     {saveError && <p className="inline-error" role="alert">{saveError}</p>}
     {manageWidgets && <section className="panel widget-manager"><div className="panel-heading"><h2>Dashboard widgets</h2><span className="field-hint">Drag cards to reorder</span></div>
       {widgets.map((widget) => <label key={widget.id} className="widget-option"><input type="checkbox" checked={widget.visible} onChange={() => toggleWidget(widget.id)}/>{widgetTitles[widget.id]}</label>)}
@@ -111,7 +206,36 @@ export function OverviewPage() {
         >
           <div className="panel-heading"><h2>{widgetTitles[widget.id]}</h2>{widget.id === 'personal' && <span className="status-badge">From your profile</span>}</div>
           {widget.id === 'personal' ? <div className="profile-summary"><div className="avatar large">{initials}</div><div><strong>{displayName}</strong><p>{headline}</p><Link to="/profile" className="text-link">View profile</Link></div></div> :
-            <EmptyState title={widget.id === 'goals' ? 'Goals arrive in Stage 2' : widget.id === 'deadlines' ? 'No deadline data yet' : widget.id === 'finance' ? 'No financial records yet' : widget.id === 'portfolio' ? 'No investment data yet' : 'No trades yet'} action={widget.id === 'finance' ? 'Income module arrives in Stage 3' : undefined}/>}
+            widget.id === 'goals' ? <div className="dashboard-widget-content">
+              <div className="dashboard-inline-stats"><span><strong>{goals.data?.filter((goal) => goal.status === 'active').length ?? 0}</strong> active</span><span><strong>{goals.data?.filter((goal) => goal.is_overdue).length ?? 0}</strong> overdue</span><span><strong>{goals.data?.filter((goal) => goal.is_at_risk).length ?? 0}</strong> at risk</span></div>
+              {goals.data?.slice(0, 3).map((goal) => <Link className="dashboard-goal-row" to="/goals" key={goal.goal_id}><span>{goal.title}</span><strong>{goal.progress_pct === null ? 'Waiting for data' : `${Math.round(goal.progress_pct)}%`}</strong></Link>)}
+              <Link className="text-link" to="/goals">Open goals</Link>
+            </div> :
+            widget.id === 'deadlines' ? deadlines.data?.length
+              ? <div className="dashboard-deadlines">{deadlines.data.map((event) => <Link className="dashboard-goal-row" to="/calendar" key={`${event.source}:${event.event_id}`}><span>{event.title}</span><small>{new Date(event.starts_at).toLocaleDateString()}</small></Link>)}</div>
+              : <EmptyState title="No upcoming goal milestones or deadlines" action="Create a goal milestone in Goals" /> :
+            widget.id === 'productivity' ? <div className="dashboard-widget-content">
+              <div className="dashboard-inline-stats"><span><strong>{productivity.data?.completed ?? 0}</strong> completed activities · 7 days</span><span><strong>{Math.round((productivity.data?.minutes ?? 0) / 60 * 10) / 10}h</strong> logged time</span></div>
+              <Link className="text-link" to="/activities">Open activity planner</Link>
+            </div> :
+            widget.id === 'finance' ? <div className="dashboard-widget-content">
+              <div className="dashboard-inline-stats">
+                <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(income.data?.earned_base ?? 0))}</strong> earned this month</span>
+                <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(netWorth.data?.net_worth ?? 0))}</strong> net worth</span>
+                <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(netWorth.data?.total_liabilities ?? 0))}</strong> liabilities</span>
+                <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: portfolio.data?.currency ?? netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(portfolio.data?.market_value ?? 0))}</strong> portfolio market value</span>
+                <span><strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(contributions.data?.actual_usd ?? 0))} / {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(contributions.data?.target_usd ?? 10000))}</strong> contribution target · {Number(contributions.data?.progress_pct ?? 0).toFixed(1)}%</span>
+              </div><div className="dashboard-actions"><Link className="text-link" to="/income">Open income</Link><Link className="text-link" to="/net-worth">Open net worth</Link></div>
+              <Link className="text-link" to="/investments">Open Investments</Link>
+            </div> : widget.id === 'trading' ? trading.data?.total_trades
+              ? <div className="dashboard-widget-content">
+                <div className="dashboard-inline-stats">
+                  <span><strong>{trading.data.total_trades}</strong> closed trades</span>
+                  <span><strong>{Number(trading.data.win_rate_pct).toFixed(1)}%</strong> win rate</span>
+                  <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: trading.data.currency, maximumFractionDigits: 2 }).format(Number(trading.data.net_pl))}</strong> realised P/L</span>
+                </div><Link className="text-link" to="/forex">Open Forex Trading</Link>
+              </div> : <EmptyState title="No closed trades yet" action="Record a trade to connect Forex analytics." />
+              : <EmptyState title="No investment data yet" />}
         </div>
       ))}
     </section>
