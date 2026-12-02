@@ -16,7 +16,7 @@ export function GlobalSearch() {
     queryFn: async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const pattern = `%${term.trim().replaceAll('%', '\\%').replaceAll('_', '\\_')}%`
-      const [names, headlines, emails, preferred, locations, skills, goals, activities, incomeSources, assets, transactions, forexTrades, forexInstruments, investmentNames, investmentSymbols] = await Promise.all([
+      const [names, headlines, emails, preferred, locations, skills, goals, activities, incomeSources, assets, transactions, forexTrades, forexInstruments, investmentNames, investmentSymbols, projects] = await Promise.all([
         supabase.from('profiles').select('id,full_legal_name,headline').ilike('full_legal_name', pattern).limit(5),
         supabase.from('profiles').select('id,full_legal_name,headline').ilike('headline', pattern).limit(5),
         supabase.from('profiles').select('id,full_legal_name,headline').ilike('email', pattern).limit(5),
@@ -32,6 +32,7 @@ export function GlobalSearch() {
         supabase.from('trading_instruments').select('id,symbol').ilike('symbol', pattern).limit(10),
         supabase.from('investment_assets').select('id,name,symbol,asset_class').ilike('name', pattern).limit(10),
         supabase.from('investment_assets').select('id,name,symbol,asset_class').ilike('symbol', pattern).limit(10),
+        supabase.from('projects').select('id,name,status').ilike('name', pattern).limit(10),
       ])
       for (const result of [names, headlines, emails, preferred, locations]) {
         if (result.error) throw result.error
@@ -46,6 +47,7 @@ export function GlobalSearch() {
       if (forexInstruments.error) throw forexInstruments.error
       if (investmentNames.error) throw investmentNames.error
       if (investmentSymbols.error) throw investmentSymbols.error
+      if (projects.error) throw projects.error
       const matchingInstrumentIds = (forexInstruments.data ?? []).map((instrument) => instrument.id)
       const matchingTrades = matchingInstrumentIds.length
         ? await supabase.from('forex_trades').select('id,notes,status,opened_at,instrument_id')
@@ -68,6 +70,7 @@ export function GlobalSearch() {
           symbol: instrumentsById.get(trade.instrument_id) ?? 'Trade',
         })) as Array<{ id: string; notes: string | null; status: string; opened_at: string; instrument_id: string; symbol: string }>,
         investmentAssets: [...new Map([...(investmentNames.data ?? []), ...(investmentSymbols.data ?? [])].map((asset) => [asset.id, asset])).values()] as Array<{ id: string; name: string; symbol: string | null; asset_class: string }>,
+        projects: (projects.data ?? []) as Array<{ id: string; name: string; status: string }>,
       }
     },
   })
@@ -80,7 +83,7 @@ export function GlobalSearch() {
   return <>
     <button className="global-search" onClick={show} aria-label="Search LIFEOS"><span className="search-icon">⌕</span><span>Search LIFEOS</span><kbd>Ctrl K</kbd></button>
     <Command.Dialog open={open} onOpenChange={setOpen} label="Global search" className="search-dialog">
-      <Command.Input value={term} onValueChange={setTerm} placeholder="Search profile, goals, activities, income, trades, investments…" autoFocus />
+      <Command.Input value={term} onValueChange={setTerm} placeholder="Search profile, projects, skills, goals, finance…" autoFocus />
       <Command.List>
         <Command.Empty>{term.trim().length < 2 ? 'Type at least two characters to search.' : results.isError ? `Search failed: ${results.error.message}` : results.isPending ? 'Searching…' : 'No matches found.'}</Command.Empty>
         {results.data?.profiles.length ? <Command.Group heading="Profile">{results.data.profiles.map((profile) => <Command.Item key={profile.id} onSelect={() => { setOpen(false); navigate('/profile') }}>{profile.full_legal_name}<span>{profile.headline}</span></Command.Item>)}</Command.Group> : null}
@@ -92,6 +95,7 @@ export function GlobalSearch() {
         {results.data?.transactions.length ? <Command.Group heading="Income transactions">{results.data.transactions.map((transaction) => <Command.Item key={transaction.id} onSelect={() => { setOpen(false); navigate('/income') }}>{transaction.reference ?? transaction.id}<span>{transaction.stage} · {transaction.transaction_date}</span></Command.Item>)}</Command.Group> : null}
         {results.data?.forexTrades.length ? <Command.Group heading="Forex trades">{results.data.forexTrades.map((trade) => <Command.Item key={trade.id} onSelect={() => { setOpen(false); navigate('/forex') }}>{trade.symbol}<span>{trade.status} · {trade.notes ?? trade.opened_at.slice(0, 10)}</span></Command.Item>)}</Command.Group> : null}
         {results.data?.investmentAssets.length ? <Command.Group heading="Investments">{results.data.investmentAssets.map((asset) => <Command.Item key={asset.id} onSelect={() => { setOpen(false); navigate('/investments') }}>{asset.symbol || asset.name}<span>{asset.name} · {asset.asset_class.replaceAll('_', ' ')}</span></Command.Item>)}</Command.Group> : null}
+        {results.data?.projects.length ? <Command.Group heading="Projects">{results.data.projects.map((project) => <Command.Item key={project.id} onSelect={() => { setOpen(false); navigate(`/projects?project=${project.id}`) }}>{project.name}<span>{project.status.replaceAll('_', ' ')}</span></Command.Item>)}</Command.Group> : null}
       </Command.List>
     </Command.Dialog>
     <GlobalSearchShortcut onOpen={show}/>

@@ -6,6 +6,8 @@ const links = [
   ['Goal','/goals?create=1'], ['Activity','/activities?create=1'], ['Habit','/habits?create=1'],
   ['Income transaction','/income?create=1'], ['Forex trade','/forex?create=trade'],
   ['Investment transaction','/investments?create=transaction'],
+  ['Project','/projects?create=project'], ['Task','/projects?create=task'],
+  ['Learning topic','/software?create=topic'], ['Learning session','/software?create=session'],
   ['Asset','/net-worth?create=asset'], ['Liability','/net-worth?create=liability'],
   ['Education record','/profile#education'], ['Employment record','/profile#employment'],
   ['Skill','/profile#skills'], ['Certification','/profile#certifications'],

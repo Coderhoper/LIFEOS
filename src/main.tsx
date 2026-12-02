@@ -9,6 +9,7 @@ import './index.css'
 import './stage2.css'
 import './pwa-mobile.css'
 import './stage3.css'
+import './stage6.css'
 import App from './App'
 
 registerSW({ immediate: true })

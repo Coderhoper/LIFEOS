@@ -57,14 +57,21 @@ The Stage 5 migrations (`20261202013000` and follow-ups through `20261202019000`
 
 Allocation changes are saved atomically and must total exactly 100%. Internal investment-account transfers create paired withdrawal/deposit rows and cannot be marked as contributions. Portfolio and net-worth views count only currently held positions with recorded valuations; linking a manual asset to an investment account excludes that asset value to prevent double counting. Market prices remain manual and unconfigured. Completion estimates use recorded contributions only and are labelled estimates.
 
-Run `npm run test:rls` against the disposable local stack after applying all migrations. It now covers 63 user-owned tables, Stage 5 buy/sell and oversell rules, contribution-date FX freezing, target progress/capping, internal transfer exclusion, Forex transfer-once behavior, allocation totals, valuation and net-worth arithmetic, and user isolation. The local Stage 5 migrations and acceptance suite pass; no production migration or GitHub push has been performed.
+Run `npm run test:rls` against the disposable local stack after applying all migrations. Stage 5 added coverage for buy/sell and oversell rules, contribution-date FX freezing, target progress/capping, internal transfer exclusion, Forex transfer-once behavior, allocation totals, valuation and net-worth arithmetic, and user isolation. Stage 5 was published to `main`; the migration workflow completed and reported that the remote database was up to date.
 
 The `Supabase migrations` GitHub Actions workflow applies pending migrations on pushes to `main` that change `supabase/migrations/**`, or when manually dispatched. It reads `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, and `SUPABASE_PROJECT_ID` from repository secrets; keep their values out of the repository and logs. Review the remote migration history before the first workflow run.
+
+## Stage 6 software engineering workspace
+
+The Stage 6 migrations (`20261202020000` and `20261202021000`) add learning records and sessions, project milestones/tasks/dependencies, project media, skill/project and goal/project links, project progress, learning-hour rollups, seeded project records, and the atomic `rpc_save_project_task` operation. Task dependency validation rejects cycles and cross-project links. Project media is stored in the private `project-media` bucket.
+
+The `/software` route provides the learning roadmap, suggested-topic creation, session logging, skill progress actions, and learning-hour charts. The `/projects` route provides editable project portfolios, milestones, linked skills/goals, private media, and a five-status task board with dependency management. Dashboard, Quick Add, and Global Search include the new workspace. Learning topics are only created on user action; no actual study hours or project progress are fabricated.
+
+`npm run test:rls` now covers 71 user-owned tables and includes Stage 6 project/task persistence, cycle and cross-project dependency rejection, progress and learning-hour rollups, and private project-media isolation. The local migrations and RLS acceptance suite pass. Stage 6 has not been published or deployed; authenticated browser/mobile walkthroughs remain unverified.
 
 ## Pending verification/issues
 
 - Complete authenticated mobile checks at 360px and 412px, then verify installation and cached authenticated reads in an installed PWA on the chosen HTTPS hosting platform.
-- Review the intended Supabase project's migration history before the first automatic migration workflow run; the Stage 5 work and workflow in this checkout are local-only until pushed.
 - Four moderate audit advisories remain in development-only `vite-plugin-pwa`/Workbox build dependencies. `npm audit --omit=dev` reports zero vulnerabilities; npm's suggested fix is a breaking downgrade, so it was not applied without compatibility validation.
-- Verify the Stage 5 screens in an authenticated browser session; automated database coverage passed, but no browser or installed-PWA walkthrough was performed.
+- Verify the Stage 5 and Stage 6 screens in an authenticated browser session; automated database coverage passed, but no browser or installed-PWA walkthrough was performed.
 - Frontend production hosting is not configured in this repository; choose a static host and connect it before publishing the PWA.

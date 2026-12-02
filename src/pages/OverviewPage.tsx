@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../integrations/supabase/client'
 import { useAuth } from '../auth/AuthContext'
 import { EmptyState } from '../components/EmptyState'
+import { nairobiDate } from '../features/activities/recurrence'
 
 type Widget = { id: string; visible: boolean }
 type ProfileSummary = { full_legal_name: string; headline: string | null }
@@ -12,11 +13,11 @@ type IncomeSummary = { month: string; earned_base: number; received_base: number
 type PortfolioSummary = { currency: string; market_value: number; contributions_usd: number; total_return: number }
 const defaultWidgets: Widget[] = [
   { id: 'personal', visible: true }, { id: 'goals', visible: true }, { id: 'productivity', visible: true }, { id: 'deadlines', visible: true },
-  { id: 'finance', visible: true }, { id: 'portfolio', visible: true }, { id: 'trading', visible: true },
+  { id: 'finance', visible: true }, { id: 'portfolio', visible: true }, { id: 'trading', visible: true }, { id: 'software', visible: true },
 ]
 const widgetTitles: Record<string, string> = {
   personal: 'Personal overview', goals: 'Goals overview', productivity: 'Productivity overview', deadlines: 'Upcoming deadlines',
-  finance: 'Financial overview', portfolio: 'Portfolio', trading: 'Forex trading',
+  finance: 'Financial overview', portfolio: 'Portfolio', trading: 'Forex trading', software: 'Software engineering',
 }
 
 export function OverviewPage() {
@@ -137,6 +138,30 @@ export function OverviewPage() {
       return data
     },
   })
+  const softwareOverview = useQuery({
+    queryKey: ['software-overview', session?.user.id],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const start = new Date()
+      start.setDate(start.getDate() - 6)
+      const [projects, sessions, skills] = await Promise.all([
+        supabase.from('v_project_progress').select('status,tasks_in_progress'),
+        supabase.from('v_learning_hours').select('duration_minutes').gte('session_date', nairobiDate(start)),
+        supabase.from('skills').select('id,proficiency'),
+      ])
+      if (projects.error) throw projects.error
+      if (sessions.error) throw sessions.error
+      if (skills.error) throw skills.error
+      return {
+        activeProjects: (projects.data ?? []).filter((item) => item.status === 'active').length,
+        completedProjects: (projects.data ?? []).filter((item) => item.status === 'completed').length,
+        tasksInProgress: (projects.data ?? []).reduce((total, item) => total + Number(item.tasks_in_progress), 0),
+        learningHours: (sessions.data ?? []).reduce((total, item) => total + Number(item.duration_minutes), 0) / 60,
+        skillsTracked: (skills.data ?? []).filter((item) => item.proficiency !== null).length,
+      }
+    },
+  })
 
   const savedWidgets = layout.data?.length
     ? [...layout.data, ...defaultWidgets.filter((item) => !layout.data?.some((saved) => saved.id === item.id))]
@@ -187,7 +212,7 @@ export function OverviewPage() {
     </div>
     {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
     {layout.isError && <p className="inline-error" role="alert">{layout.error.message}</p>}
-    {(goals.isError || deadlines.isError || productivity.isError || netWorth.isError || income.isError || trading.isError || portfolio.isError || contributions.isError) && <p className="inline-error" role="alert">{goals.error?.message ?? deadlines.error?.message ?? productivity.error?.message ?? netWorth.error?.message ?? income.error?.message ?? trading.error?.message ?? portfolio.error?.message ?? contributions.error?.message}</p>}
+    {(goals.isError || deadlines.isError || productivity.isError || netWorth.isError || income.isError || trading.isError || portfolio.isError || contributions.isError || softwareOverview.isError) && <p className="inline-error" role="alert">{goals.error?.message ?? deadlines.error?.message ?? productivity.error?.message ?? netWorth.error?.message ?? income.error?.message ?? trading.error?.message ?? portfolio.error?.message ?? contributions.error?.message ?? softwareOverview.error?.message}</p>}
     {saveError && <p className="inline-error" role="alert">{saveError}</p>}
     {manageWidgets && <section className="panel widget-manager"><div className="panel-heading"><h2>Dashboard widgets</h2><span className="field-hint">Drag cards to reorder</span></div>
       {widgets.map((widget) => <label key={widget.id} className="widget-option"><input type="checkbox" checked={widget.visible} onChange={() => toggleWidget(widget.id)}/>{widgetTitles[widget.id]}</label>)}
@@ -235,7 +260,15 @@ export function OverviewPage() {
                   <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: trading.data.currency, maximumFractionDigits: 2 }).format(Number(trading.data.net_pl))}</strong> realised P/L</span>
                 </div><Link className="text-link" to="/forex">Open Forex Trading</Link>
               </div> : <EmptyState title="No closed trades yet" action="Record a trade to connect Forex analytics." />
-              : <EmptyState title="No investment data yet" />}
+              : widget.id === 'software' ? <div className="dashboard-widget-content">
+                <div className="dashboard-inline-stats">
+                  <span><strong>{softwareOverview.data?.activeProjects ?? 0}</strong> active · {softwareOverview.data?.completedProjects ?? 0} completed projects</span>
+                  <span><strong>{softwareOverview.data?.tasksInProgress ?? 0}</strong> tasks in progress</span>
+                  <span><strong>{((softwareOverview.data?.learningHours ?? 0) * 10 / 10).toFixed(1)}h</strong> learning time · 7 days</span>
+                  <span><strong>{softwareOverview.data?.skillsTracked ?? 0}</strong> skills with assessed proficiency</span>
+                </div>
+                <div className="dashboard-actions"><Link className="text-link" to="/projects">Open projects</Link><Link className="text-link" to="/software">Open learning roadmap</Link></div>
+              </div> : <EmptyState title="No investment data yet" />}
         </div>
       ))}
     </section>

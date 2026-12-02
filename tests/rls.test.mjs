@@ -12,12 +12,13 @@ if (!url || !anonKey || !serviceRoleKey) {
 
 const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
 const tableFixtures = (userA, ids) => ({
+  projects: { fixture: { id: ids.projectId, user_id: userA, name: `RLS project ${randomUUID()}`, status: 'planned' }, filter: (row) => row.id === ids.projectId, update: { description: 'RLS update probe' } },
   application_settings: { fixture: { user_id: userA, theme: 'dark', base_currency: 'KES', timezone: 'Africa/Nairobi' }, filter: (row) => row.user_id === userA, update: { theme: 'light' } },
   profiles: { fixture: { user_id: userA, full_legal_name: 'RLS test profile' }, filter: (row) => row.user_id === userA, update: { preferred_name: 'RLS update probe' } },
   education: { fixture: { user_id: userA, institution: `RLS ${randomUUID()}` }, filter: (row) => row.id === row.id, update: { institution: 'RLS update probe' } },
   employment_history: { fixture: { user_id: userA, employer: `RLS ${randomUUID()}` }, filter: (row) => row.employer.startsWith('RLS '), update: { department: 'RLS update probe' } },
   skills: { fixture: { user_id: userA, name: `RLS ${randomUUID()}`, learning_status: 'unset' }, filter: (row) => row.name.startsWith('RLS '), update: { category: 'RLS update probe' } },
-  skill_projects: { fixture: { user_id: userA, skill_id: ids.skillId, project_id: ids.projectId }, filter: (row) => row.skill_id === ids.skillId && row.project_id === ids.projectId, update: { project_id: randomUUID() } },
+  skill_projects: { fixture: { user_id: userA, skill_id: ids.skillId, project_id: ids.projectId }, filter: (row) => row.skill_id === ids.skillId && row.project_id === ids.projectId, update: { project_id: ids.projectId } },
   certifications: { fixture: { user_id: userA, name: `RLS ${randomUUID()}` }, filter: (row) => row.name.startsWith('RLS '), update: { issuer: 'RLS update probe' } },
   book_records: { fixture: { user_id: userA, title: `RLS ${randomUUID()}` }, filter: (row) => row.title.startsWith('RLS '), update: { author: 'RLS update probe' } },
   learning_resources: { fixture: { user_id: userA, type: 'other', title: `RLS ${randomUUID()}` }, filter: (row) => row.title.startsWith('RLS '), update: { provider: 'RLS update probe' } },
@@ -75,6 +76,13 @@ const tableFixtures = (userA, ids) => ({
   contribution_targets: { fixture: { user_id: userA, name: `RLS target ${randomUUID()}`, target_amount: 1, currency: 'USD', start_date: '2026-12-02', deadline: '2026-12-03', is_active: false }, update: { name: `RLS target changed ${randomUUID()}` } },
   contribution_plans: { fixture: { user_id: userA, name: `RLS plan ${randomUUID()}`, source: 'other', planned_amount: 1, currency: 'KES', start_date: '2026-12-02' }, update: { notes: 'RLS update probe' } },
   investment_contributions: { fixture: { user_id: userA, investment_tx_id: ids.investmentTransactionId, source: 'other', contribution_date: '2026-12-02', amount: 1, currency: 'KES', usd_rate: 1, amount_usd: 1, base_currency: 'KES', base_rate: 1, base_amount: 1 }, update: { amount: 2 } },
+  project_milestones: { fixture: { id: ids.projectMilestoneId, user_id: userA, project_id: ids.projectId, title: `RLS project milestone ${randomUUID()}` }, filter: (row) => row.id === ids.projectMilestoneId, update: { description: 'RLS update probe' } },
+  project_tasks: { fixture: { id: ids.projectTaskId, user_id: userA, project_id: ids.projectId, title: `RLS project task ${randomUUID()}`, status: 'todo' }, filter: (row) => row.id === ids.projectTaskId, update: { description: 'RLS update probe' } },
+  task_dependencies: { fixture: { id: ids.taskDependencyId, user_id: userA, project_id: ids.projectId, task_id: ids.projectTaskDependencyId, depends_on_task_id: ids.projectTaskId }, filter: (row) => row.id === ids.taskDependencyId, update: { depends_on_task_id: ids.projectTaskId } },
+  learning_records: { fixture: { id: ids.learningRecordId, user_id: userA, topic: `RLS learning topic ${randomUUID()}`, skill_id: ids.skillId, related_project_id: ids.projectId }, filter: (row) => row.id === ids.learningRecordId, update: { objective: 'RLS update probe' } },
+  learning_sessions: { fixture: { id: ids.learningSessionId, user_id: userA, learning_record_id: ids.learningRecordId, project_id: ids.projectId, task_id: ids.projectTaskId, goal_id: ids.goalId, duration_minutes: 15 }, filter: (row) => row.id === ids.learningSessionId, update: { notes: 'RLS update probe' } },
+  goal_projects: { fixture: { user_id: userA, goal_id: ids.goalId, project_id: ids.projectId }, filter: (row) => row.goal_id === ids.goalId && row.project_id === ids.projectId, update: { project_id: ids.projectId } },
+  project_media: { fixture: { id: ids.projectMediaId, user_id: userA, project_id: ids.projectId, media_kind: 'screenshot', object_path: `${userA}/${ids.projectId}/rls-project.jpg`, file_name: 'rls-project.jpg', content_type: 'image/jpeg', file_size: 16 }, filter: (row) => row.id === ids.projectMediaId, update: { file_name: 'RLS update probe.jpg' } },
 })
 
 const tableNames = Object.keys(tableFixtures('user', {}))
@@ -91,6 +99,7 @@ let userA
 let userB
 let avatarPath
 let tradeMediaPath
+let projectMediaPath
 
 try {
   const createdA = await admin.auth.admin.createUser({ email: emailA, password: passwordA, email_confirm: true })
@@ -235,6 +244,25 @@ try {
   const clientA = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } })
   const signedInA = await clientA.auth.signInWithPassword({ email: emailA, password: passwordA })
   assert.ifError(signedInA.error)
+  const seededProjects = await clientA.from('projects').select('id,seed_key,name').order('seed_key')
+  assert.ifError(seededProjects.error)
+  assert.deepEqual(seededProjects.data.map((project) => project.name).sort(), [
+    'Billionaire Trader Academy',
+    'Business Management System',
+    'Internal Company Communication and Issue Management System',
+    'LIFEOS',
+  ], 'new users receive the four requested editable project seeds')
+  const lifeosProject = seededProjects.data.find((project) => project.seed_key === 'lifeos')
+  assert.ok(lifeosProject, 'the LIFEOS project seed has a stable key')
+  const editSeededProject = await clientA.from('projects').update({ description: 'Editable project seed acceptance check' }).eq('id', lifeosProject.id)
+  assert.ifError(editSeededProject.error)
+  const repeatedSeed = await clientA.rpc('ensure_user_seed')
+  assert.ifError(repeatedSeed.error)
+  const seededAfterRepeat = await clientA.from('projects').select('id,name,description').order('name')
+  assert.ifError(seededAfterRepeat.error)
+  assert.equal(seededAfterRepeat.data.length, 4, 're-seeding does not duplicate or recreate renamed project seeds')
+  assert.equal(seededAfterRepeat.data.find((project) => project.id === lifeosProject.id)?.description, 'Editable project seed acceptance check',
+    're-seeding preserves edits to seeded projects')
   const forbiddenOverride = await clientA.from('goals').update({ manual_progress_pct: 25 }).eq('id', financialGoal.data.id)
   assert.equal(forbiddenOverride.error?.code, '23514', 'financial progress cannot be manually overridden')
   const stage3Ids = {
@@ -680,6 +708,139 @@ try {
     investmentContributionId: eurContributionResult.data,
   }
 
+  const stage6Project = await clientA.from('projects').insert({
+    name: `Stage6 project ${randomUUID()}`, status: 'active', tech_stack: ['TypeScript', 'PostgreSQL'],
+  }).select('id').single()
+  assert.ifError(stage6Project.error)
+  const stage6TaskGoal = await clientA.from('goals').insert({
+    category_id: goalCategory.data.id, title: `Stage6 completed tasks ${randomUUID()}`, measure: 'completed_tasks', status: 'active',
+  }).select('id').single()
+  assert.ifError(stage6TaskGoal.error)
+  const stage6TimeGoal = await clientA.from('goals').insert({
+    category_id: goalCategory.data.id, title: `Stage6 learning time ${randomUUID()}`,
+    measure: 'time_spent', target_value: 120, status: 'active',
+  }).select('id').single()
+  assert.ifError(stage6TimeGoal.error)
+  const stage6GoalLinks = await clientA.from('goal_projects').insert([
+    { user_id: userA, goal_id: stage6TaskGoal.data.id, project_id: stage6Project.data.id },
+    { user_id: userA, goal_id: stage6TimeGoal.data.id, project_id: stage6Project.data.id },
+  ])
+  assert.ifError(stage6GoalLinks.error)
+  const stage6SkillLink = await clientA.from('skill_projects').insert({
+    user_id: userA, skill_id: skill.data.id, project_id: stage6Project.data.id,
+  })
+  assert.ifError(stage6SkillLink.error)
+  const saveStage6Task = (taskId, title, status, estimate, dependencyIds = []) => clientA.rpc('rpc_save_project_task', {
+    p_task_id: taskId,
+    p_project_id: stage6Project.data.id,
+    p_title: title,
+    p_description: null,
+    p_status: status,
+    p_priority: 'medium',
+    p_assignee: null,
+    p_due_date: null,
+    p_estimated_hours: estimate,
+    p_dependency_ids: dependencyIds,
+  })
+  const stage6TaskOne = await saveStage6Task(null, 'Stage6 completed task', 'completed', 1)
+  assert.ifError(stage6TaskOne.error)
+  const stage6TaskTwo = await saveStage6Task(null, 'Stage6 active task', 'in_progress', 2, [stage6TaskOne.data])
+  assert.ifError(stage6TaskTwo.error)
+  const stage6Cycle = await saveStage6Task(stage6TaskOne.data, 'Stage6 completed task', 'completed', 1, [stage6TaskTwo.data])
+  assert.ok(stage6Cycle.error, 'the project task RPC must reject circular dependencies')
+  assert.match(stage6Cycle.error.message, /cycle/i)
+  const unchangedStage6Dependencies = await clientA.from('task_dependencies').select('id')
+    .eq('task_id', stage6TaskTwo.data).eq('depends_on_task_id', stage6TaskOne.data)
+  assert.ifError(unchangedStage6Dependencies.error)
+  assert.equal(unchangedStage6Dependencies.data.length, 1, 'a rejected cycle must roll back dependency replacements')
+
+  const stage6OtherProject = await clientA.from('projects').insert({ name: `Stage6 other project ${randomUUID()}` }).select('id').single()
+  assert.ifError(stage6OtherProject.error)
+  const stage6OtherTask = await clientA.from('project_tasks').insert({
+    project_id: stage6OtherProject.data.id, title: 'Cross-project dependency probe',
+  }).select('id').single()
+  assert.ifError(stage6OtherTask.error)
+  const crossProjectDependency = await clientA.from('task_dependencies').insert({
+    project_id: stage6Project.data.id, task_id: stage6TaskTwo.data, depends_on_task_id: stage6OtherTask.data.id,
+  })
+  assert.ok(crossProjectDependency.error, 'task dependencies must be limited to tasks in the same project')
+
+  const stage6Milestone = await clientA.from('project_milestones').insert({
+    project_id: stage6Project.data.id, title: 'Stage6 completed milestone', status: 'completed',
+  }).select('id,completed_at').single()
+  assert.ifError(stage6Milestone.error)
+  assert.ok(stage6Milestone.data.completed_at, 'completing a milestone records its completion time')
+  const stage6LearningRecord = await clientA.from('learning_records').insert({
+    topic: `Stage6 learning topic ${randomUUID()}`, skill_id: skill.data.id,
+    related_project_id: stage6Project.data.id, planned_hours: 4, completion_pct: 25,
+  }).select('id').single()
+  assert.ifError(stage6LearningRecord.error)
+  const stage6Session = await clientA.from('learning_sessions').insert({
+    learning_record_id: stage6LearningRecord.data.id, duration_minutes: 90, started_at: new Date().toISOString(),
+  }).select('id').single()
+  assert.ifError(stage6Session.error)
+  const stage6LearningRollup = await clientA.from('v_learning_hours')
+    .select('skill_id,project_id,duration_minutes,actual_hours').eq('session_id', stage6Session.data.id).single()
+  assert.ifError(stage6LearningRollup.error)
+  assert.equal(stage6LearningRollup.data.skill_id, skill.data.id, 'learning sessions roll hours up to their linked skill')
+  assert.equal(stage6LearningRollup.data.project_id, stage6Project.data.id, 'learning sessions inherit their related project when no session override is set')
+  assert.equal(Number(stage6LearningRollup.data.duration_minutes), 90)
+  assert.equal(Number(stage6LearningRollup.data.actual_hours), 1.5)
+  const stage6ProjectProgress = await clientA.from('v_project_progress').select('*')
+    .eq('project_id', stage6Project.data.id).single()
+  assert.ifError(stage6ProjectProgress.error)
+  assert.equal(stage6ProjectProgress.data.total_tasks, 2)
+  assert.equal(stage6ProjectProgress.data.completed_tasks, 1)
+  assert.equal(stage6ProjectProgress.data.tasks_in_progress, 1)
+  assert.equal(stage6ProjectProgress.data.completed_milestones, 1)
+  assert.equal(Number(stage6ProjectProgress.data.estimated_hours), 3)
+  assert.equal(Number(stage6ProjectProgress.data.actual_hours), 1.5)
+  assert.equal(Number(stage6ProjectProgress.data.progress_pct), 66.7, 'project progress combines completed tasks and milestones')
+  const stage6GoalTaskProgress = await clientA.from('v_goal_progress').select('progress_pct')
+    .eq('goal_id', stage6TaskGoal.data.id).single()
+  assert.ifError(stage6GoalTaskProgress.error)
+  assert.equal(Number(stage6GoalTaskProgress.data.progress_pct), 50, 'linked project tasks contribute to completed-task goals')
+  const stage6GoalTimeProgress = await clientA.from('v_goal_progress').select('progress_pct')
+    .eq('goal_id', stage6TimeGoal.data.id).single()
+  assert.ifError(stage6GoalTimeProgress.error)
+  assert.equal(Number(stage6GoalTimeProgress.data.progress_pct), 75, 'project-linked learning sessions contribute to time-spent goals')
+  const completedStage6Task = await clientA.from('project_tasks').update({ status: 'completed' })
+    .eq('id', stage6TaskTwo.data).select('completed_at').single()
+  assert.ifError(completedStage6Task.error)
+  assert.ok(completedStage6Task.data.completed_at, 'task status changes persist and record completion')
+  const completedTaskGoalProgress = await clientA.from('v_goal_progress').select('progress_pct')
+    .eq('goal_id', stage6TaskGoal.data.id).single()
+  assert.ifError(completedTaskGoalProgress.error)
+  assert.equal(Number(completedTaskGoalProgress.data.progress_pct), 100, 'completing linked project tasks updates goal progress')
+  const completedProjectProgress = await clientA.from('v_project_progress').select('completed_tasks,progress_pct')
+    .eq('project_id', stage6Project.data.id).single()
+  assert.ifError(completedProjectProgress.error)
+  assert.equal(completedProjectProgress.data.completed_tasks, 2)
+  assert.equal(Number(completedProjectProgress.data.progress_pct), 100)
+
+  projectMediaPath = `${userA}/${stage6Project.data.id}/stage6-check.jpg`
+  const projectMediaUpload = await clientA.storage.from('project-media').upload(
+    projectMediaPath, Buffer.from('private project screenshot'), { contentType: 'image/jpeg', upsert: true },
+  )
+  assert.ifError(projectMediaUpload.error)
+  const stage6Media = await clientA.from('project_media').insert({
+    project_id: stage6Project.data.id, media_kind: 'screenshot', object_path: projectMediaPath,
+    file_name: 'stage6-check.jpg', content_type: 'image/jpeg', file_size: 26,
+  }).select('id').single()
+  assert.ifError(stage6Media.error)
+
+  const stage6Ids = {
+    projectId: stage6Project.data.id,
+    projectTaskId: stage6TaskOne.data,
+    projectTaskDependencyId: stage6TaskTwo.data,
+    taskDependencyId: unchangedStage6Dependencies.data[0].id,
+    projectMilestoneId: stage6Milestone.data.id,
+    learningRecordId: stage6LearningRecord.data.id,
+    learningSessionId: stage6Session.data.id,
+    projectMediaId: stage6Media.data.id,
+    projectGoalId: stage6TaskGoal.data.id,
+  }
+
   const completeDate = dateOffset(5)
   const skippedDate = dateOffset(6)
   const completeOccurrence = await admin.from('activity_completions').insert({
@@ -776,11 +937,28 @@ try {
   }
 
   const fixtures = tableFixtures(userA, {
-    skillId: skill.data.id, tagId: tag.data.id, profileId: profile.data.id, projectId: randomUUID(),
+    skillId: skill.data.id, tagId: tag.data.id, profileId: profile.data.id, projectId: stage6Ids.projectId,
     goalCategoryId: goalCategory.data.id, goalId: rootGoal.data.id, customGoalId: customGoal.data.id,
     activityCategoryId: activityCategory.data.id, activityId: activity.data.id, habitId: habit.data.id,
-    ...stage3Ids, ...stage4Ids, ...stage5Ids,
+    ...stage3Ids, ...stage4Ids, ...stage5Ids, ...stage6Ids,
   })
+
+  const stage6FixtureRows = {
+    projects: admin.from('projects').select('*').eq('id', stage6Ids.projectId).single(),
+    skill_projects: admin.from('skill_projects').select('*').eq('skill_id', skill.data.id).eq('project_id', stage6Ids.projectId).single(),
+    project_milestones: admin.from('project_milestones').select('*').eq('id', stage6Ids.projectMilestoneId).single(),
+    project_tasks: admin.from('project_tasks').select('*').eq('id', stage6Ids.projectTaskId).single(),
+    task_dependencies: admin.from('task_dependencies').select('*').eq('id', stage6Ids.taskDependencyId).single(),
+    learning_records: admin.from('learning_records').select('*').eq('id', stage6Ids.learningRecordId).single(),
+    learning_sessions: admin.from('learning_sessions').select('*').eq('id', stage6Ids.learningSessionId).single(),
+    goal_projects: admin.from('goal_projects').select('*').eq('goal_id', stage6Ids.projectGoalId).eq('project_id', stage6Ids.projectId).single(),
+    project_media: admin.from('project_media').select('*').eq('id', stage6Ids.projectMediaId).single(),
+  }
+  for (const [table, query] of Object.entries(stage6FixtureRows)) {
+    const result = await query
+    assert.ifError(result.error)
+    fixtures[table].row = result.data
+  }
 
   const stage5FixtureRows = {
     investment_providers: admin.from('investment_providers').select('*').eq('id', stage5Ids.investmentProviderId).single(),
@@ -983,15 +1161,16 @@ try {
   assert.ok(signedIn.data.session)
 
   const fixturesWithRows = tableFixtures(userA, {
-    skillId: skill.data.id, tagId: tag.data.id, profileId: profile.data.id, projectId: randomUUID(),
+    skillId: skill.data.id, tagId: tag.data.id, profileId: profile.data.id, projectId: stage6Ids.projectId,
     goalCategoryId: goalCategory.data.id, goalId: rootGoal.data.id, customGoalId: customGoal.data.id,
     activityCategoryId: activityCategory.data.id, activityId: activity.data.id, habitId: habit.data.id,
-    ...stage3Ids, ...stage4Ids, ...stage5Ids,
+    ...stage3Ids, ...stage4Ids, ...stage5Ids, ...stage6Ids,
   })
   for (const [table, definition] of Object.entries(fixturesWithRows)) {
     const row = fixtures[table].row
     const queryForRow = (query) => {
       if (table === 'skill_projects') return query.eq('skill_id', row.skill_id).eq('project_id', row.project_id)
+      if (table === 'goal_projects') return query.eq('goal_id', row.goal_id).eq('project_id', row.project_id)
       if (table === 'taggables') return query.eq('tag_id', row.tag_id).eq('entity_table', row.entity_table).eq('entity_id', row.entity_id)
       return query.eq('id', row.id)
     }
@@ -1041,16 +1220,24 @@ try {
   assert.ok(anonymousAvatarRead.error, 'Anonymous users must not download avatars')
   const anonymousTradeMediaRead = await anon.storage.from('trade-media').download(tradeMediaPath)
   assert.ok(anonymousTradeMediaRead.error, 'Anonymous users must not download private trade media')
+  const anonymousProjectMediaRead = await anon.storage.from('project-media').download(projectMediaPath)
+  assert.ok(anonymousProjectMediaRead.error, 'Anonymous users must not download private project media')
   const avatarRead = await clientB.storage.from('avatars').download(avatarPath)
   assert.ok(avatarRead.error, 'User B must not download user A avatar')
   const tradeMediaRead = await clientB.storage.from('trade-media').download(tradeMediaPath)
   assert.ok(tradeMediaRead.error, 'User B must not download user A trade media')
+  const projectMediaRead = await clientB.storage.from('project-media').download(projectMediaPath)
+  assert.ok(projectMediaRead.error, 'User B must not download user A project media')
   const foreignUpload = await clientB.storage.from('avatars').upload(`${userA}/bypass-check.jpg`, Buffer.from('blocked'), { contentType: 'image/jpeg' })
   assert.ok(foreignUpload.error, 'User B must not upload into user A avatar folder')
   const foreignTradeUpload = await clientB.storage.from('trade-media').upload(
     `${userA}/${stage4Ids.tradingTradeId}/bypass-check.jpg`, Buffer.from('blocked'), { contentType: 'image/jpeg' },
   )
   assert.ok(foreignTradeUpload.error, 'User B must not upload into user A trade-media folder')
+  const foreignProjectUpload = await clientB.storage.from('project-media').upload(
+    `${userA}/${stage6Ids.projectId}/bypass-check.jpg`, Buffer.from('blocked'), { contentType: 'image/jpeg' },
+  )
+  assert.ok(foreignProjectUpload.error, 'User B must not upload into user A project-media folder')
   const avatarCleanup = await admin.storage.from('avatars').remove([avatarPath])
   assert.ifError(avatarCleanup.error)
 } finally {
@@ -1061,6 +1248,10 @@ try {
   if (tradeMediaPath) {
     const cleanup = await admin.storage.from('trade-media').remove([tradeMediaPath])
     if (cleanup.error) console.error(`Trade media test cleanup failed: ${cleanup.error.message}`)
+  }
+  if (projectMediaPath) {
+    const cleanup = await admin.storage.from('project-media').remove([projectMediaPath])
+    if (cleanup.error) console.error(`Project media test cleanup failed: ${cleanup.error.message}`)
   }
   if (userA) {
     const cleanup = await admin.auth.admin.deleteUser(userA)

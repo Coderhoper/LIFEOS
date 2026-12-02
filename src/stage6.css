@@ -1,0 +1,87 @@
+.workspace-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.stage6-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.stage6-two-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.stage6-panel{margin:14px 0}
+.stage6-chart-panel{min-height:300px}
+.stage6-chart{width:100%;height:230px;min-width:0}
+.stage6-record{align-items:flex-start}
+.stage6-record-objective{margin:6px 0;color:var(--muted);font-size:11px;line-height:1.55}
+.stage6-resource{display:inline-block;margin-top:8px;font-size:11px}
+.stage6-progress-edit{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.stage6-progress-edit label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+.stage6-progress-edit input,.stage6-progress-edit select,.project-link-add select,.project-media-actions select,.task-card-actions select{min-height:32px;max-width:180px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:inherit;padding:5px 8px}
+.stage6-session-list{display:grid}
+.stage6-session-row{display:grid;grid-template-columns:minmax(160px,2fr) 1fr 70px minmax(140px,1fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border);font-size:11px}
+.stage6-session-row span{color:var(--muted)}
+.project-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.project-card{display:flex;min-height:170px;flex-direction:column;align-items:stretch;gap:10px;text-align:left;color:inherit;cursor:pointer;transition:border-color .15s ease}
+.project-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px rgba(201,162,75,.18)}
+.project-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.project-card-heading strong{font-size:13px;line-height:1.45}
+.project-card p{flex:1;margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.project-card small{color:var(--muted);font-size:10px}
+.project-create-card{justify-content:center;align-items:center;border-style:dashed;color:var(--gold);text-align:center}
+.project-create-card span{color:var(--muted);font-size:11px}
+.project-progress-track{height:7px;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.project-progress-track span{display:block;height:100%;border-radius:inherit;background:var(--gold)}
+.project-description{color:var(--muted);font-size:12px;line-height:1.65}
+.project-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.project-detail-grid div{min-width:0;border-top:1px solid var(--border);padding-top:8px}
+.project-detail-grid dt{color:var(--muted);font-size:10px}
+.project-detail-grid dd{margin:5px 0 0;font-size:12px;overflow-wrap:anywhere}
+.project-detail-grid a{color:var(--gold);text-decoration:none}
+.project-tags{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.project-tags>span{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:20px;color:var(--muted);font-size:10px}
+.project-tags button{border:0;background:transparent;color:inherit;cursor:pointer}
+.project-reflections{border-top:1px solid var(--border);padding-top:8px;color:var(--muted);font-size:11px;line-height:1.6}
+.project-reflections p{margin:8px 0}
+.kanban-board{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.kanban-column{min-height:170px;padding:9px;border:1px solid var(--border);border-radius:9px;background:rgba(0,0,0,.08)}
+.kanban-column-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:11px}
+.kanban-column-heading span{color:var(--muted);font-size:10px}
+.kanban-empty{padding:18px 4px;color:var(--muted);font-size:10px;text-align:center}
+.task-card{margin:7px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:grab}
+.task-card.dragging{opacity:.45}
+.task-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.task-card-heading strong{font-size:11px;line-height:1.45}
+.task-priority{flex:none;padding:3px 6px;border-radius:20px;background:rgba(201,162,75,.12);color:var(--gold);font-size:9px;text-transform:capitalize}
+.priority-critical{background:rgba(239,68,68,.12);color:#fca5a5}
+.priority-high{background:rgba(249,115,22,.12);color:#fdba74}
+.task-card>p{color:var(--muted);font-size:10px;line-height:1.5}
+.task-card-meta{display:grid;gap:4px;margin:9px 0;color:var(--muted);font-size:9px}
+.task-card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.task-card-actions select{flex:1;min-width:95px;max-width:none;font-size:10px}
+.task-card-actions button{font-size:10px}
+.milestone-form{display:grid;gap:8px;margin-bottom:12px}
+.milestone-form label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+.milestone-form input{min-height:34px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:inherit;padding:6px 8px}
+.project-link-add,.project-media-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0}
+.project-link-add select,.project-media-actions select{max-width:260px}
+.project-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.project-media-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:8px}
+.project-media-card img{display:block;width:100%;height:140px;object-fit:cover;background:var(--bg)}
+.project-media-card>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px}
+.project-media-card small{overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.project-document-link{display:block;min-height:100px;padding:14px;color:var(--gold);font-size:11px;overflow-wrap:anywhere}
+
+@media(max-width:1000px){
+  .stage6-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .project-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:767px){
+  .workspace-actions{justify-content:flex-start}
+  .workspace-actions>*{flex:1 1 auto}
+  .stage6-two-column{grid-template-columns:1fr}
+  .stage6-stat-grid{gap:8px}
+  .stage6-session-row{grid-template-columns:1fr auto;gap:5px 12px}
+  .stage6-session-row strong{grid-column:span 2}
+  .project-card-grid{grid-template-columns:1fr}
+  .project-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .project-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kanban-board{grid-template-columns:repeat(5,minmax(230px,80vw))}
+}
+@media(max-width:420px){
+  .stage6-stat-grid{grid-template-columns:1fr 1fr}
+  .project-detail-grid{grid-template-columns:1fr 1fr}
+  .project-media-grid{grid-template-columns:1fr}
+}

@@ -17,6 +17,8 @@ const IncomePage = lazy(() => import('./pages/IncomePage').then((module) => ({ d
 const NetWorthPage = lazy(() => import('./pages/NetWorthPage').then((module) => ({ default: module.NetWorthPage })))
 const ForexPage = lazy(() => import('./pages/ForexPage').then((module) => ({ default: module.ForexPage })))
 const InvestmentsPage = lazy(() => import('./pages/InvestmentsPage').then((module) => ({ default: module.InvestmentsPage })))
+const SoftwarePage = lazy(() => import('./pages/SoftwarePage').then((module) => ({ default: module.SoftwarePage })))
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((module) => ({ default: module.ProjectsPage })))
 
 const modules = [
   ['goals','Goals'], ['income','Income'], ['forex','Forex Trading'],
@@ -45,8 +47,10 @@ export default function App() {
           <Route path="/net-worth" element={<Suspense fallback={<PageLoader label="Loading net worth" />}><NetWorthPage /></Suspense>} />
           <Route path="/forex" element={<Suspense fallback={<PageLoader label="Loading forex trading" />}><ForexPage /></Suspense>} />
           <Route path="/investments" element={<Suspense fallback={<PageLoader label="Loading investments" />}><InvestmentsPage /></Suspense>} />
+          <Route path="/software" element={<Suspense fallback={<PageLoader label="Loading software engineering" />}><SoftwarePage /></Suspense>} />
+          <Route path="/projects" element={<Suspense fallback={<PageLoader label="Loading projects" />}><ProjectsPage /></Suspense>} />
           <Route path="/settings" element={<Suspense fallback={<PageLoader label="Loading settings" />}><SettingsPage /></Suspense>} />
-          {modules.filter(([path]) => !['goals','activities','habits','calendar','income','net-worth','forex','investments'].includes(path)).map(([path,title]) => (
+          {modules.filter(([path]) => !['goals','activities','habits','calendar','income','net-worth','forex','investments','software','projects'].includes(path)).map(([path,title]) => (
             <Route key={path} path={`/${path}`} element={<Suspense fallback={<PageLoader label={`Loading ${title}`} />}><ComingSoonPage title={title} /></Suspense>} />
           ))}
         </Route>

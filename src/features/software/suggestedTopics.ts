@@ -1,0 +1,17 @@
+export const suggestedTopics = [
+  'Programming fundamentals',
+  'Data structures and algorithms',
+  'Git and version control',
+  'HTML, CSS, and responsive design',
+  'TypeScript',
+  'React',
+  'Backend APIs',
+  'SQL and relational data modeling',
+  'Supabase and authentication',
+  'Testing and quality engineering',
+  'Application security',
+  'System design',
+  'Cloud deployment and CI/CD',
+  'Performance and observability',
+  'Documentation and technical communication',
+] as const
