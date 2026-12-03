@@ -54,6 +54,11 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      - name: Verify GitHub Pages asset paths
+        run: |
+          grep -Eq 'src="/LIFEOS/assets/[^"]+\.js"' dist/index.html
+          grep -Eq 'href="/LIFEOS/assets/[^"]+\.css"' dist/index.html
+
       - name: Configure SPA fallback
         run: cp dist/index.html dist/404.html
 
