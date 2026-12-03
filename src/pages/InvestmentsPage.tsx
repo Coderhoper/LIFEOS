@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CrudSection, type FieldConfig } from '../components/CrudSection'
+import { AttachmentButton } from '../components/AttachmentPanel'
 import { EmptyState } from '../components/EmptyState'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings } from '../hooks/useApplicationSettings'
@@ -469,7 +470,7 @@ export function InvestmentsPage() {
 
     <section className="stage3-two-column">
       <section className="panel stage3-panel">
-        <div className="panel-heading"><h2>$10,000 contribution tracker</h2><span className="status-badge neutral">USD contributions only</span></div>
+        <div className="panel-heading"><h2>Contribution tracker</h2><span className="status-badge neutral">USD contributions only</span></div>
         {target ? <><div className="contribution-progress" role="progressbar" aria-label="Contribution target progress" aria-valuenow={Number((portfolio?.contributions_usd ?? 0) / Number(target.target_amount) * 100)} aria-valuemin={0} aria-valuemax={100}>
           <span style={{ width: `${Math.min(100, Number(portfolio?.contributions_usd ?? 0) / Number(target.target_amount) * 100)}%` }} />
         </div><div className="record-meta contribution-summary">
@@ -638,6 +639,7 @@ export function InvestmentsPage() {
               {isEligibleDeposit && <button className="secondary-button compact" onClick={() => confirmContribution.mutate(transaction.id)}>Confirm as manual contribution</button>}
               {transaction.status === 'confirmed' && <div className="transaction-reversal"><input aria-label="Reversal reason" placeholder="Reversal reason" value={reversalReason[transaction.id] ?? ''} onChange={(event) => setReversalReason((current) => ({ ...current, [transaction.id]: event.target.value }))} />
                 <button className="danger-link" disabled={!isOnline || reverseTransaction.isPending} onClick={() => reverseTransaction.mutate(transaction.id)}>Reverse</button></div>}
+              <AttachmentButton entityTable="investment_transactions" entityId={transaction.id} />
             </div>
           </article>
         })}</div>}

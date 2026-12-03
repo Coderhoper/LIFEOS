@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext'
 import { EmptyState } from '../components/EmptyState'
 import { StatCard } from '../components/StatCard'
 import { HypotheticalBanner } from '../components/HypotheticalBanner'
+import { AttachmentPanel } from '../components/AttachmentPanel'
 
 type Goal = {
   goal_id: string
@@ -396,7 +397,7 @@ export function GoalsPage() {
             <form className="note-add-form" onSubmit={(event) => submitChild(event, 'goal_notes', noteBody)}><textarea placeholder="Add a note" value={noteBody} onChange={(event) => setNoteBody(event.target.value)} required /><button className="secondary-button compact">Save note</button></form>
             {notesQuery.data?.map((note) => <p className="goal-note" key={note.id}>{note.body}<small>{new Date(note.created_at).toLocaleDateString()}</small></p>)}
           </section>
-          <section><div className="panel-heading"><h3>Attachments</h3></div><button className="secondary-button" disabled title="Document links arrive in Stage 8">Attach file</button><p className="field-hint">Attachments through Documents will be enabled in Stage 8.</p></section>
+          <section><AttachmentPanel entityTable="goals" entityId={selectedGoal.goal_id} compact /></section>
         </div>
       </section>}
     </div>

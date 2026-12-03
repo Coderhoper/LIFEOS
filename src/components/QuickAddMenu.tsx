@@ -12,6 +12,7 @@ const links = [
   ['Education record','/profile#education'], ['Employment record','/profile#employment'],
   ['Skill','/profile#skills'], ['Certification','/profile#certifications'],
   ['Book','/profile#books'], ['Learning resource','/profile#learning-resources'],
+  ['Document','/documents?create=1'],
 ] as const
 
 export function QuickAddMenu() {

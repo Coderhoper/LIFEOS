@@ -10,7 +10,7 @@ Personal Life, Wealth & Performance Operating System.
 1. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from a Supabase project. Never put a service-role key in a `VITE_*` variable.
 2. Apply the migrations in `supabase/migrations` to a fresh Supabase database.
 3. Configure the auth redirect URL for the local Vite origin (`http://localhost:5173/`).
-4. Run `npm install`, `npm run dev`, and `npm run build`.
+4. Run `npm install`, `npm run dev`, and `npm run build`. Run `npm run test:unit` and `npm run test:trading` for local automated checks.
 
 The client uses email/password Supabase Auth. Account profile records and system categories are initialized by the database auth trigger and an idempotent authenticated initialization RPC. Optional data stays blank until entered. Avatar files use the private `avatars` bucket and short-lived signed URLs.
 

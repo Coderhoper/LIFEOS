@@ -6,6 +6,8 @@ import { EmptyState } from './EmptyState'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { useAuth } from '../auth/AuthContext'
+import { AttachmentPanel } from './AttachmentPanel'
+import type { DocumentEntityTable } from '../features/documents/catalog'
 
 export type FieldConfig = {
   key: string
@@ -23,6 +25,7 @@ type Props = {
   requiredFields: string[]
   offlineSensitive?: boolean
   initiallyCreating?: boolean
+  attachmentEntityTable?: DocumentEntityTable
 }
 
 type Row = Record<string, unknown> & { id: string }
@@ -48,13 +51,14 @@ function defaultValues(fields: FieldConfig[], table: string) {
   ]))
 }
 
-export function CrudSection({ title, table, fields, requiredFields, offlineSensitive = false, initiallyCreating = false }: Props) {
+export function CrudSection({ title, table, fields, requiredFields, offlineSensitive = false, initiallyCreating = false, attachmentEntityTable }: Props) {
   const { session } = useAuth()
   const queryClient = useQueryClient()
   const isOnline = useOnlineStatus()
   const [editing, setEditing] = useState<Row | null>(null)
   const [creating, setCreating] = useState(initiallyCreating)
   const [pendingDelete, setPendingDelete] = useState<Row | null>(null)
+  const [attachmentRecordId, setAttachmentRecordId] = useState<string | null>(null)
   const [values, setValues] = useState<Record<string, string | boolean>>(() => defaultValues(fields, table))
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -166,9 +170,15 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
           <div className="record-card-main"><strong>{display(record[requiredFields[0]])}</strong>
             <div className="record-meta">{fields.slice(1, 4).map((field) => <span key={field.key}>{field.label}: {display(record[field.key])}</span>)}</div>
           </div>
-          <div className="record-actions"><button onClick={() => startEdit(record)}>Edit</button><button className="danger-link" disabled={offlineSensitive && !isOnline} onClick={() => setPendingDelete(record)}>Delete</button></div>
+          <div className="record-actions"><button onClick={() => startEdit(record)}>Edit</button>{attachmentEntityTable && <button onClick={() => setAttachmentRecordId(record.id)}>Attachments</button>}<button className="danger-link" disabled={offlineSensitive && !isOnline} onClick={() => setPendingDelete(record)}>Delete</button></div>
         </article>
       ))}</div>}
+      {attachmentEntityTable && attachmentRecordId && <AttachmentPanel
+        compact
+        entityTable={attachmentEntityTable}
+        entityId={attachmentRecordId}
+        onClose={() => setAttachmentRecordId(null)}
+      />}
       {formOpen && <form className="record-form" onSubmit={submit}>
         <div className="form-grid">
           {fields.map((field) => (

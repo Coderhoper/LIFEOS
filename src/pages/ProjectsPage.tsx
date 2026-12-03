@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
 import { FileUploader } from '../components/FileUploader'
+import { AttachmentPanel } from '../components/AttachmentPanel'
 import { useAuth } from '../auth/AuthContext'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { supabase } from '../integrations/supabase/client'
@@ -627,6 +628,7 @@ export function ProjectsPage() {
             {selectedProject.github_url && <div><dt>GitHub</dt><dd><a href={selectedProject.github_url} target="_blank" rel="noreferrer">Open repository</a></dd></div>}
             {selectedProject.deployment_url && <div><dt>Deployment</dt><dd><a href={selectedProject.deployment_url} target="_blank" rel="noreferrer">Open deployment</a></dd></div>}
           </dl>
+          <AttachmentPanel entityTable="projects" entityId={selectedProject.id} compact />
           {(selectedProject.challenges || selectedProject.lessons_learned) && <div className="project-reflections">
             {selectedProject.challenges && <p><strong>Challenges:</strong> {selectedProject.challenges}</p>}
             {selectedProject.lessons_learned && <p><strong>Lessons:</strong> {selectedProject.lessons_learned}</p>}

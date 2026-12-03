@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CrudSection, type FieldConfig } from '../components/CrudSection'
+import { AttachmentButton } from '../components/AttachmentPanel'
 import { EmptyState } from '../components/EmptyState'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings } from '../hooks/useApplicationSettings'
@@ -450,6 +451,7 @@ export function IncomePage() {
         </div>
         {transaction.stage === 'expected' && <button className="secondary-button compact" disabled={!isOnline || markEarned.isPending} onClick={() => markEarned.mutate(transaction.id)}>Mark earned</button>}
         {transaction.stage === 'earned' && <button className="secondary-button compact" disabled={!isOnline || markReceived.isPending} onClick={() => markReceived.mutate(transaction.id)}>Mark received</button>}
+        <AttachmentButton entityTable="income_transactions" entityId={transaction.id} />
       </article>)}</div>}
       {formError && !creating && <p className="inline-error" role="alert">{formError}</p>}
     </section>

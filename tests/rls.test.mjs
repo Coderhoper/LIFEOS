@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 const url = process.env.SUPABASE_URL
 const anonKey = process.env.SUPABASE_ANON_KEY
@@ -11,7 +11,12 @@ if (!url || !anonKey || !serviceRoleKey) {
 }
 
 const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
-const tableFixtures = (userA, ids) => ({
+const documentContents = 'RLS private document'
+const documentChecksum = createHash('sha256').update(documentContents).digest('hex')
+const tableFixtures = (userA, ids) => {
+  const documentId = ids.documentId ?? randomUUID()
+  const documentPath = ids.documentPath ?? `${userA}/${documentId}/rls-document.txt`
+  return ({
   projects: { fixture: { id: ids.projectId, user_id: userA, name: `RLS project ${randomUUID()}`, status: 'planned' }, filter: (row) => row.id === ids.projectId, update: { description: 'RLS update probe' } },
   application_settings: { fixture: { user_id: userA, theme: 'dark', base_currency: 'KES', timezone: 'Africa/Nairobi' }, filter: (row) => row.user_id === userA, update: { theme: 'light' } },
   profiles: { fixture: { user_id: userA, full_legal_name: 'RLS test profile' }, filter: (row) => row.user_id === userA, update: { preferred_name: 'RLS update probe' } },
@@ -22,9 +27,18 @@ const tableFixtures = (userA, ids) => ({
   certifications: { fixture: { user_id: userA, name: `RLS ${randomUUID()}` }, filter: (row) => row.name.startsWith('RLS '), update: { issuer: 'RLS update probe' } },
   book_records: { fixture: { user_id: userA, title: `RLS ${randomUUID()}` }, filter: (row) => row.title.startsWith('RLS '), update: { author: 'RLS update probe' } },
   learning_resources: { fixture: { user_id: userA, type: 'other', title: `RLS ${randomUUID()}` }, filter: (row) => row.title.startsWith('RLS '), update: { provider: 'RLS update probe' } },
-  documents: { fixture: { user_id: userA, name: `RLS ${randomUUID()}` }, filter: (row) => row.name.startsWith('RLS '), update: { description: 'RLS update probe' } },
+  documents: { fixture: { id: documentId, user_id: userA, name: `RLS ${randomUUID()}`, category: 'other', storage_path: documentPath, mime_type: 'text/plain', size_bytes: Buffer.byteLength(documentContents), checksum: documentChecksum }, filter: (row) => row.id === documentId, update: { description: 'RLS update probe' } },
   tags: { fixture: { user_id: userA, name: `RLS ${randomUUID()}` }, filter: (row) => row.name.startsWith('RLS '), update: { name: `RLS changed ${randomUUID()}` } },
   taggables: { fixture: { user_id: userA, tag_id: ids.tagId, entity_table: 'profiles', entity_id: ids.profileId }, filter: (row) => row.tag_id === ids.tagId && row.entity_id === ids.profileId, update: { entity_id: randomUUID() } },
+  document_links: { fixture: { user_id: userA, document_id: documentId, entity_table: 'profiles', entity_id: ids.profileId }, filter: (row) => row.document_id === documentId, update: { entity_id: randomUUID() } },
+  document_tags: { fixture: { user_id: userA, document_id: documentId, tag_id: ids.tagId }, filter: (row) => row.document_id === documentId, update: { tag_id: randomUUID() } },
+  data_export_jobs: { fixture: { user_id: userA, status: 'processing' }, filter: (row) => row.user_id === userA, update: { status: 'completed' } },
+  financial_scenarios: { fixture: { id: ids.scenarioId, user_id: userA, name: `RLS scenario ${randomUUID()}`, scenario_type: 'custom', projection_months: 12 }, filter: (row) => row.id === ids.scenarioId, update: { name: 'RLS scenario updated' } },
+  scenario_assumptions: { fixture: { user_id: userA, scenario_id: ids.scenarioId }, filter: (row) => row.scenario_id === ids.scenarioId, update: { monthly_salary_contribution_usd: 100 } },
+  scenario_results: { fixture: { id: ids.scenarioResultId, user_id: userA, scenario_id: ids.scenarioId, assumptions_snapshot: {}, result: {} }, filter: (row) => row.id === ids.scenarioResultId, update: { result: { probe: true } } },
+  ai_conversations: { fixture: { id: ids.conversationId, user_id: userA, title: 'RLS conversation' }, filter: (row) => row.id === ids.conversationId, update: { title: 'RLS conversation updated' } },
+  ai_messages: { fixture: { id: ids.messageId, user_id: userA, conversation_id: ids.conversationId, role: 'user', content: 'RLS message' }, filter: (row) => row.id === ids.messageId, update: { content: 'RLS message updated' } },
+  ai_reviews: { fixture: { id: ids.reviewId, user_id: userA, period_type: 'weekly', period_start: '2026-12-01', period_end: '2026-12-07', content: 'RLS review', data_snapshot: {}, source_views: [] }, filter: (row) => row.id === ids.reviewId, update: { content: 'RLS review updated' } },
   exchange_rates: { fixture: { user_id: userA, base: 'KES', quote: 'USD', rate: '1.00000000', rate_date: '2026-01-01', source: 'manual' }, filter: (row) => row.user_id === userA, update: { rate: '2.00000000' } },
   integration_status: { fixture: { user_id: userA, integration: `rls-${randomUUID()}`, status: 'not_configured' }, filter: (row) => row.integration.startsWith('rls-'), update: { status: 'manual' } },
   dashboard_layouts: { fixture: { user_id: userA, layout: [] }, filter: (row) => row.user_id === userA, update: { layout: [{ id: 'rls-probe', visible: true }] } },
@@ -42,7 +56,7 @@ const tableFixtures = (userA, ids) => ({
   assets: { fixture: { user_id: userA, name: `RLS asset ${randomUUID()}`, category: 'custom' }, filter: (row) => row.name.startsWith('RLS asset '), update: { notes: 'RLS update probe' } },
   asset_valuations: { fixture: { user_id: userA, asset_id: ids.assetId, valuation_date: '2026-12-02', amount: 1500, currency: 'KES' }, filter: (row) => row.asset_id === ids.assetId, update: { notes: 'RLS update probe' } },
   liabilities: { fixture: { user_id: userA, name: `RLS liability ${randomUUID()}`, category: 'other' }, filter: (row) => row.name.startsWith('RLS liability '), update: { creditor: 'RLS update probe' } },
-  liability_valuations: { fixture: { user_id: userA, liability_id: ids.liabilityId, valuation_date: '2026-12-02', amount: 400, currency: 'KES' }, filter: (row) => row.liability_id === ids.liabilityId, update: { notes: 'RLS update probe' } },
+  liability_valuations: { fixture: { user_id: userA, liability_id: ids.liabilityId, valuation_date: new Date().toISOString().slice(0, 10), amount: 400, currency: 'KES' }, filter: (row) => row.liability_id === ids.liabilityId, update: { notes: 'RLS update probe' } },
   net_worth_snapshots: { fixture: { user_id: userA, snapshot_date: '2026-12-01', currency: 'KES', total_assets: 1500, total_liabilities: 400, net_worth: 1100 }, filter: (row) => row.snapshot_date === '2026-12-01', update: { net_worth: 0 } },
   goals: { fixture: { user_id: userA, category_id: ids.goalCategoryId, title: `RLS ${randomUUID()}`, measure: 'manual_percentage' }, filter: (row) => row.title.startsWith('RLS '), update: { description: 'RLS update probe' } },
   goal_milestones: { fixture: { user_id: userA, goal_id: ids.goalId, title: `RLS ${randomUUID()}` }, filter: (row) => row.title.startsWith('RLS '), update: { description: 'RLS update probe' } },
@@ -83,7 +97,8 @@ const tableFixtures = (userA, ids) => ({
   learning_sessions: { fixture: { id: ids.learningSessionId, user_id: userA, learning_record_id: ids.learningRecordId, project_id: ids.projectId, task_id: ids.projectTaskId, goal_id: ids.goalId, duration_minutes: 15 }, filter: (row) => row.id === ids.learningSessionId, update: { notes: 'RLS update probe' } },
   goal_projects: { fixture: { user_id: userA, goal_id: ids.goalId, project_id: ids.projectId }, filter: (row) => row.goal_id === ids.goalId && row.project_id === ids.projectId, update: { project_id: ids.projectId } },
   project_media: { fixture: { id: ids.projectMediaId, user_id: userA, project_id: ids.projectId, media_kind: 'screenshot', object_path: `${userA}/${ids.projectId}/rls-project.jpg`, file_name: 'rls-project.jpg', content_type: 'image/jpeg', file_size: 16 }, filter: (row) => row.id === ids.projectMediaId, update: { file_name: 'RLS update probe.jpg' } },
-})
+  })
+}
 
 const tableNames = Object.keys(tableFixtures('user', {}))
 const emailA = `lifeos-rls-a-${randomUUID()}@example.test`
@@ -100,6 +115,8 @@ let userB
 let avatarPath
 let tradeMediaPath
 let projectMediaPath
+let documentPath
+let documentId
 
 try {
   const createdA = await admin.auth.admin.createUser({ email: emailA, password: passwordA, email_confirm: true })
@@ -840,6 +857,13 @@ try {
     projectMediaId: stage6Media.data.id,
     projectGoalId: stage6TaskGoal.data.id,
   }
+  const stage7Ids = {
+    scenarioId: randomUUID(),
+    scenarioResultId: randomUUID(),
+    conversationId: randomUUID(),
+    messageId: randomUUID(),
+    reviewId: randomUUID(),
+  }
 
   const completeDate = dateOffset(5)
   const skippedDate = dateOffset(6)
@@ -891,6 +915,15 @@ try {
   avatarPath = `${userA}/rls-check.jpg`
   const avatarUpload = await admin.storage.from('avatars').upload(avatarPath, Buffer.from('private avatar test'), { contentType: 'image/jpeg', upsert: true })
   assert.ifError(avatarUpload.error)
+  documentId = randomUUID()
+  documentPath = `${userA}/${documentId}/rls-document.txt`
+  const documentUpload = await admin.storage.from('documents').upload(documentPath, Buffer.from(documentContents), {
+    contentType: 'text/plain', upsert: true,
+  })
+  assert.ifError(documentUpload.error)
+  const documentBucket = await admin.storage.getBucket('documents')
+  assert.ifError(documentBucket.error)
+  assert.equal(documentBucket.data.public, false, 'the documents bucket must be private')
 
   const rlsTradingAccount = await admin.from('trading_accounts').insert({
     user_id: userA, name: `RLS linked trading account ${randomUUID()}`, broker: 'RLS broker',
@@ -938,6 +971,8 @@ try {
 
   const fixtures = tableFixtures(userA, {
     skillId: skill.data.id, tagId: tag.data.id, profileId: profile.data.id, projectId: stage6Ids.projectId,
+    documentId, documentPath,
+    ...stage7Ids,
     goalCategoryId: goalCategory.data.id, goalId: rootGoal.data.id, customGoalId: customGoal.data.id,
     activityCategoryId: activityCategory.data.id, activityId: activity.data.id, habitId: habit.data.id,
     ...stage3Ids, ...stage4Ids, ...stage5Ids, ...stage6Ids,
@@ -1162,6 +1197,7 @@ try {
 
   const fixturesWithRows = tableFixtures(userA, {
     skillId: skill.data.id, tagId: tag.data.id, profileId: profile.data.id, projectId: stage6Ids.projectId,
+    documentId, documentPath,
     goalCategoryId: goalCategory.data.id, goalId: rootGoal.data.id, customGoalId: customGoal.data.id,
     activityCategoryId: activityCategory.data.id, activityId: activity.data.id, habitId: habit.data.id,
     ...stage3Ids, ...stage4Ids, ...stage5Ids, ...stage6Ids,
@@ -1172,6 +1208,8 @@ try {
       if (table === 'skill_projects') return query.eq('skill_id', row.skill_id).eq('project_id', row.project_id)
       if (table === 'goal_projects') return query.eq('goal_id', row.goal_id).eq('project_id', row.project_id)
       if (table === 'taggables') return query.eq('tag_id', row.tag_id).eq('entity_table', row.entity_table).eq('entity_id', row.entity_id)
+      if (table === 'document_tags') return query.eq('document_id', row.document_id).eq('tag_id', row.tag_id)
+      if (table === 'scenario_assumptions') return query.eq('scenario_id', row.scenario_id)
       return query.eq('id', row.id)
     }
 
@@ -1210,6 +1248,153 @@ try {
     assert.ok(insert.error, `${table}: user B must not insert a row owned by user A`)
     assert.ok(['42501','23503','23505'].includes(insert.error.code), `${table}: expected access, ownership, or uniqueness rejection, got ${insert.error.code}`)
   }
+
+  const ownerDocumentRead = await clientA.storage.from('documents').download(documentPath)
+  assert.ifError(ownerDocumentRead.error)
+  const foreignDocumentRead = await clientB.storage.from('documents').download(documentPath)
+  assert.ok(foreignDocumentRead.error, 'User B must not download a document in user A storage')
+  const foreignDocumentUpload = await clientB.storage.from('documents').upload(
+    `${userA}/${randomUUID()}/foreign.txt`, Buffer.from('blocked'), { contentType: 'text/plain' },
+  )
+  assert.ok(foreignDocumentUpload.error, 'User B must not upload to user A storage paths')
+  const anonymousDocumentRead = await createClient(url, anonKey).storage.from('documents').download(documentPath)
+  assert.ok(anonymousDocumentRead.error, 'Anonymous users must not download private documents')
+
+  const userBProfile = await admin.from('profiles').select('id').eq('user_id', userB).single()
+  assert.ifError(userBProfile.error)
+  const foreignEntityLink = await clientA.from('document_links').insert({
+    user_id: userA, document_id: documentId, entity_table: 'profiles', entity_id: userBProfile.data.id,
+  })
+  assert.ok(foreignEntityLink.error, 'A document must not link to another user’s record')
+  const foreignDocumentLink = await clientB.from('document_links').insert({
+    user_id: userB, document_id: documentId, entity_table: 'profiles', entity_id: userBProfile.data.id,
+  })
+  assert.ok(foreignDocumentLink.error, 'A user must not link another user’s document')
+
+  const exportA = await clientA.rpc('rpc_export_user_data')
+  assert.ifError(exportA.error)
+  assert.ok(exportA.data.documents.some((row) => row.id === documentId && row.user_id === userA),
+    'the account export includes the caller’s document metadata')
+  assert.ok(Object.values(exportA.data).flat().every((row) => !row.user_id || row.user_id === userA),
+    'the account export includes only the caller’s rows')
+  const exportB = await clientB.rpc('rpc_export_user_data')
+  assert.ifError(exportB.error)
+  assert.equal(exportB.data.documents.length, 0, 'another user’s export must not contain user A documents')
+
+  const documentSignedUrl = await clientA.storage.from('documents').createSignedUrl(documentPath, 60)
+  assert.ifError(documentSignedUrl.error)
+  const signedDocumentResponse = await fetch(documentSignedUrl.data.signedUrl)
+  assert.equal(signedDocumentResponse.status, 200, 'a valid short-lived signed URL allows document download')
+  const expiringDocumentUrl = await clientA.storage.from('documents').createSignedUrl(documentPath, 1)
+  assert.ifError(expiringDocumentUrl.error)
+  await new Promise((resolve) => setTimeout(resolve, 2100))
+  const expiredDocumentResponse = await fetch(expiringDocumentUrl.data.signedUrl)
+  assert.notEqual(expiredDocumentResponse.status, 200, 'a one-second signed URL expires')
+
+  const postedIncomeLink = await clientA.from('document_links').insert({
+    user_id: userA, document_id: documentId, entity_table: 'income_transactions', entity_id: receivedExpected.data,
+  })
+  assert.ifError(postedIncomeLink.error)
+  const hasPostedFinancialLink = await clientA.rpc('fn_document_has_posted_financial_links', { p_document_id: documentId })
+  assert.ifError(hasPostedFinancialLink.error)
+  assert.equal(hasPostedFinancialLink.data, true, 'posted financial attachments are detected')
+  const blockedDocumentDelete = await clientA.from('documents').delete().eq('id', documentId)
+  assert.ok(blockedDocumentDelete.error, 'a document linked to posted income cannot be hard-deleted')
+  const archivePostedDocument = await clientA.from('documents').update({ archived_at: new Date().toISOString() }).eq('id', documentId)
+  assert.ifError(archivePostedDocument.error)
+
+  const unsupportedMime = await clientA.from('documents').insert({
+    user_id: userA, name: 'unsupported.bin', category: 'other',
+    storage_path: `${userA}/${randomUUID()}/unsupported.bin`, mime_type: 'application/octet-stream',
+    size_bytes: 10, checksum: documentChecksum,
+  })
+  assert.equal(unsupportedMime.error?.code, '23514', 'document MIME types are constrained by the allow-list')
+  const oversizedDocument = await clientA.from('documents').insert({
+    user_id: userA, name: 'oversized.pdf', category: 'other',
+    storage_path: `${userA}/${randomUUID()}/oversized.pdf`, mime_type: 'application/pdf',
+    size_bytes: 20 * 1024 * 1024 + 1, checksum: documentChecksum,
+  })
+  assert.equal(oversizedDocument.error?.code, '23514', 'document sizes are capped at 20 MB')
+
+  const forecastPurchase = await recordInvestmentTransaction({
+    type: 'buy', amount: 1000, assetId: investmentAsset.data.id, quantity: 10, unitPrice: 100,
+  })
+  assert.ok(forecastPurchase)
+  const forecastValuation = await clientA.from('investment_valuations').insert({
+    user_id: userA, investment_account_id: investmentAccount.data.id,
+    investment_asset_id: investmentAsset.data.id, valuation_date: dateOffset(-1), amount: 1100, currency: 'KES',
+  })
+  assert.ifError(forecastValuation.error)
+  const actualContributions = await clientA.from('investment_contributions')
+    .select('amount_usd').eq('status', 'confirmed')
+  assert.ifError(actualContributions.error)
+  const actualContributionTotal = actualContributions.data.reduce((sum, row) => sum + Number(row.amount_usd), 0)
+  const actualPortfolio = await clientA.from('v_portfolio_summary').select('market_value').single()
+  assert.ifError(actualPortfolio.error)
+
+  const forecastAssumptions = {
+    monthly_salary_contribution_usd: 100,
+    annual_contribution_increase_pct: 0,
+    monthly_forex_withdrawals_usd: 0,
+    monthly_software_income_usd: 0,
+    monthly_freelance_income_usd: 0,
+    monthly_other_income_usd: 0,
+    fx_path: [130],
+    annual_fees_pct: 0,
+    annual_inflation_pct: 0,
+  }
+  const saveForecastAssumptions = (annualReturn) => clientA.from('scenario_assumptions')
+    .update({ ...forecastAssumptions, annual_return_pct: annualReturn })
+    .eq('scenario_id', stage7Ids.scenarioId)
+  const zeroReturnSave = await saveForecastAssumptions(0)
+  assert.ifError(zeroReturnSave.error)
+  const zeroReturnRun = await clientA.rpc('rpc_run_scenario', { p_scenario_id: stage7Ids.scenarioId })
+  assert.ifError(zeroReturnRun.error)
+  const highReturnSave = await saveForecastAssumptions(50)
+  assert.ifError(highReturnSave.error)
+  const highReturnRun = await clientA.rpc('rpc_run_scenario', { p_scenario_id: stage7Ids.scenarioId })
+  assert.ifError(highReturnRun.error)
+  assert.equal(Number(zeroReturnRun.data.result.starting_values.current_contributions_usd), actualContributionTotal,
+    'scenario contribution starting value is read from confirmed records')
+  assert.equal(Number(zeroReturnRun.data.result.starting_values.current_portfolio_value_base), Number(actualPortfolio.data.market_value),
+    'scenario portfolio starting value is read from current investment valuations')
+  assert.deepEqual(highReturnRun.data.result.contribution_series, zeroReturnRun.data.result.contribution_series,
+    'changing only return assumptions does not change contribution projections')
+  assert.deepEqual(highReturnRun.data.result.milestones, zeroReturnRun.data.result.milestones,
+    'changing only return assumptions does not change contribution milestones')
+  assert.notDeepEqual(highReturnRun.data.result.portfolio_series, zeroReturnRun.data.result.portfolio_series,
+    'changing return assumptions changes the separate portfolio projection')
+  assert.equal(Number(zeroReturnRun.data.result.contribution_series[1].monthly_contribution_usd), 100)
+
+  const foreignScenarioRun = await clientB.rpc('rpc_run_scenario', { p_scenario_id: stage7Ids.scenarioId })
+  assert.ok(foreignScenarioRun.error, 'a caller cannot run another user’s scenario')
+  const aiViews = [
+    'v_ai_income_monthly', 'v_ai_contributions', 'v_ai_portfolio_summary', 'v_ai_net_worth',
+    'v_ai_net_worth_history', 'v_ai_forex_monthly', 'v_ai_forex_stats', 'v_ai_learning_hours',
+    'v_ai_project_progress', 'v_ai_goal_progress', 'v_ai_activity_monthly', 'v_ai_habit_monthly',
+    'v_ai_scenario_results',
+  ]
+  for (const view of aiViews) {
+    const ownerRows = await clientA.from(view).select('user_id').limit(100)
+    assert.ifError(ownerRows.error)
+    assert.ok(ownerRows.data.every((row) => row.user_id === userA), `${view}: owner reads only their own rows`)
+    const foreignRows = await clientB.from(view).select('user_id').limit(100)
+    assert.ifError(foreignRows.error)
+    assert.ok(foreignRows.data.every((row) => row.user_id === userB), `${view}: user B cannot read user A rows`)
+  }
+
+  const rateTableRead = await clientA.from('ai_rate_limits').select('*')
+  assert.ok(rateTableRead.error, 'AI rate-limit state is not directly readable by users')
+  const anonymousRateLimit = await createClient(url, anonKey).rpc('rpc_consume_ai_rate_limit')
+  assert.ok(anonymousRateLimit.error, 'anonymous callers cannot consume authenticated AI rate limits')
+  for (let request = 1; request <= 20; request += 1) {
+    const allowed = await clientA.rpc('rpc_consume_ai_rate_limit')
+    assert.ifError(allowed.error)
+    assert.equal(allowed.data, true, `AI request ${request} remains within the hourly limit`)
+  }
+  const rateLimited = await clientA.rpc('rpc_consume_ai_rate_limit')
+  assert.ifError(rateLimited.error)
+  assert.equal(rateLimited.data, false, 'the 21st request in one hour is rejected')
 
   const anon = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } })
   for (const table of tableNames) {
@@ -1253,7 +1438,13 @@ try {
     const cleanup = await admin.storage.from('project-media').remove([projectMediaPath])
     if (cleanup.error) console.error(`Project media test cleanup failed: ${cleanup.error.message}`)
   }
+  if (documentPath) {
+    const cleanup = await admin.storage.from('documents').remove([documentPath])
+    if (cleanup.error) console.error(`Document test cleanup failed: ${cleanup.error.message}`)
+  }
   if (userA) {
+    const linkCleanup = await admin.from('document_links').delete().eq('user_id', userA)
+    if (linkCleanup.error) console.error(`Document link test cleanup failed: ${linkCleanup.error.message}`)
     const cleanup = await admin.auth.admin.deleteUser(userA)
     if (cleanup.error) console.error(`Test user A cleanup failed: ${cleanup.error.message}`)
   }

@@ -329,8 +329,8 @@ export function NetWorthPage() {
     </div>
 
     <div className="stage3-two-column">
-      <CrudSection title="Assets" table="assets" fields={assetFields} requiredFields={['name','category']} offlineSensitive initiallyCreating={searchParams.get('create') === 'asset'} />
-      <CrudSection title="Liabilities" table="liabilities" fields={liabilityFields} requiredFields={['name','category']} offlineSensitive initiallyCreating={searchParams.get('create') === 'liability'} />
+      <CrudSection title="Assets" table="assets" fields={assetFields} requiredFields={['name','category']} offlineSensitive initiallyCreating={searchParams.get('create') === 'asset'} attachmentEntityTable="assets" />
+      <CrudSection title="Liabilities" table="liabilities" fields={liabilityFields} requiredFields={['name','category']} offlineSensitive initiallyCreating={searchParams.get('create') === 'liability'} attachmentEntityTable="liabilities" />
     </div>
 
     <section className="panel form-panel valuation-panel">

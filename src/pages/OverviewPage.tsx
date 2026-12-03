@@ -10,7 +10,7 @@ type Widget = { id: string; visible: boolean }
 type ProfileSummary = { full_legal_name: string; headline: string | null }
 type NetWorthSummary = { currency: string; total_assets: number; total_liabilities: number; net_worth: number }
 type IncomeSummary = { month: string; earned_base: number; received_base: number }
-type PortfolioSummary = { currency: string; market_value: number; contributions_usd: number; total_return: number }
+type PortfolioSummary = { currency: string; market_value: number; contributions_usd: number; total_return: number; total_holdings: number; valued_holdings: number }
 const defaultWidgets: Widget[] = [
   { id: 'personal', visible: true }, { id: 'goals', visible: true }, { id: 'productivity', visible: true }, { id: 'deadlines', visible: true },
   { id: 'finance', visible: true }, { id: 'portfolio', visible: true }, { id: 'trading', visible: true }, { id: 'software', visible: true },
@@ -167,6 +167,15 @@ export function OverviewPage() {
     ? [...layout.data, ...defaultWidgets.filter((item) => !layout.data?.some((saved) => saved.id === item.id))]
     : defaultWidgets
   const widgets = customWidgets ?? savedWidgets
+  const hasFinancialData = [
+    income.data?.earned_base,
+    income.data?.received_base,
+    netWorth.data?.total_assets,
+    netWorth.data?.total_liabilities,
+    portfolio.data?.market_value,
+    portfolio.data?.total_return,
+    contributions.data?.actual_usd,
+  ].some((value) => Number(value ?? 0) !== 0) || Number(portfolio.data?.total_holdings ?? 0) > 0
 
   const saveLayout = useMutation({
     mutationFn: async (next: Widget[]) => {
@@ -243,16 +252,29 @@ export function OverviewPage() {
               <div className="dashboard-inline-stats"><span><strong>{productivity.data?.completed ?? 0}</strong> completed activities · 7 days</span><span><strong>{Math.round((productivity.data?.minutes ?? 0) / 60 * 10) / 10}h</strong> logged time</span></div>
               <Link className="text-link" to="/activities">Open activity planner</Link>
             </div> :
-            widget.id === 'finance' ? <div className="dashboard-widget-content">
+            widget.id === 'finance' ? hasFinancialData ? <div className="dashboard-widget-content">
               <div className="dashboard-inline-stats">
                 <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(income.data?.earned_base ?? 0))}</strong> earned this month</span>
                 <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(netWorth.data?.net_worth ?? 0))}</strong> net worth</span>
                 <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(netWorth.data?.total_liabilities ?? 0))}</strong> liabilities</span>
                 <span><strong>{new Intl.NumberFormat('en-KE', { style: 'currency', currency: portfolio.data?.currency ?? netWorth.data?.currency ?? 'KES', maximumFractionDigits: 2 }).format(Number(portfolio.data?.market_value ?? 0))}</strong> portfolio market value</span>
-                <span><strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(contributions.data?.actual_usd ?? 0))} / {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(contributions.data?.target_usd ?? 10000))}</strong> contribution target · {Number(contributions.data?.progress_pct ?? 0).toFixed(1)}%</span>
+                {contributions.data?.target_usd === null || contributions.data?.target_usd === undefined
+                  ? <span><strong>No target set</strong> contribution target</span>
+                  : <span><strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(contributions.data.actual_usd))} / {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(contributions.data.target_usd))}</strong> contribution target · {Number(contributions.data.progress_pct).toFixed(1)}%</span>}
               </div><div className="dashboard-actions"><Link className="text-link" to="/income">Open income</Link><Link className="text-link" to="/net-worth">Open net worth</Link></div>
               <Link className="text-link" to="/investments">Open Investments</Link>
-            </div> : widget.id === 'trading' ? trading.data?.total_trades
+            </div> : <EmptyState title="No financial data yet" action="Record income, contributions, or valuations to populate this overview." />
+            : widget.id === 'portfolio' ? portfolio.data?.total_holdings
+              ? <div className="dashboard-widget-content">
+                <div className="dashboard-inline-stats">
+                  <span><strong>{new Intl.NumberFormat(undefined, { style: 'currency', currency: portfolio.data.currency, maximumFractionDigits: 2 }).format(Number(portfolio.data.market_value))}</strong> current market value</span>
+                  <span><strong>{portfolio.data.valued_holdings} / {portfolio.data.total_holdings}</strong> holdings valued</span>
+                  <span><strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(portfolio.data.contributions_usd))}</strong> verified contributions</span>
+                  <span><strong>{new Intl.NumberFormat(undefined, { style: 'currency', currency: portfolio.data.currency, maximumFractionDigits: 2 }).format(Number(portfolio.data.total_return))}</strong> total return</span>
+                </div>
+                <Link className="text-link" to="/investments">Open Investments</Link>
+              </div> : <EmptyState title="No investment data yet" action="Add an investment account or record a contribution." />
+            : widget.id === 'trading' ? trading.data?.total_trades
               ? <div className="dashboard-widget-content">
                 <div className="dashboard-inline-stats">
                   <span><strong>{trading.data.total_trades}</strong> closed trades</span>

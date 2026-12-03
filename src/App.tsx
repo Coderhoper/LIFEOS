@@ -19,6 +19,11 @@ const ForexPage = lazy(() => import('./pages/ForexPage').then((module) => ({ def
 const InvestmentsPage = lazy(() => import('./pages/InvestmentsPage').then((module) => ({ default: module.InvestmentsPage })))
 const SoftwarePage = lazy(() => import('./pages/SoftwarePage').then((module) => ({ default: module.SoftwarePage })))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((module) => ({ default: module.ProjectsPage })))
+const ForecastingPage = lazy(() => import('./pages/ForecastingPage').then((module) => ({ default: module.ForecastingPage })))
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((module) => ({ default: module.AnalyticsPage })))
+const AIAnalystPage = lazy(() => import('./pages/AIAnalystPage').then((module) => ({ default: module.AIAnalystPage })))
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
+const DocumentsPage = lazy(() => import('./pages/DocumentsPage').then((module) => ({ default: module.DocumentsPage })))
 const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
 const CreditsPage = lazy(() => import('./pages/CreditsPage').then((module) => ({ default: module.CreditsPage })))
 
@@ -53,8 +58,16 @@ export default function App() {
           <Route path="/investments" element={<Suspense fallback={<PageLoader label="Loading investments" />}><InvestmentsPage /></Suspense>} />
           <Route path="/software" element={<Suspense fallback={<PageLoader label="Loading software engineering" />}><SoftwarePage /></Suspense>} />
           <Route path="/projects" element={<Suspense fallback={<PageLoader label="Loading projects" />}><ProjectsPage /></Suspense>} />
+          <Route path="/forecasting" element={<Suspense fallback={<PageLoader label="Loading forecasting" />}><ForecastingPage /></Suspense>} />
+          <Route path="/analytics" element={<Suspense fallback={<PageLoader label="Loading analytics" />}><AnalyticsPage /></Suspense>} />
+          <Route path="/ai-analyst" element={<Suspense fallback={<PageLoader label="Loading AI analyst" />}><AIAnalystPage /></Suspense>} />
+          <Route path="/reports" element={<Suspense fallback={<PageLoader label="Loading reports" />}><ReportsPage /></Suspense>} />
+          <Route path="/documents" element={<Suspense fallback={<PageLoader label="Loading documents" />}><DocumentsPage /></Suspense>} />
           <Route path="/settings" element={<Suspense fallback={<PageLoader label="Loading settings" />}><SettingsPage /></Suspense>} />
-          {modules.filter(([path]) => !['goals','activities','habits','calendar','income','net-worth','forex','investments','software','projects'].includes(path)).map(([path,title]) => (
+          {modules.filter(([path]) => ![
+            'goals','activities','habits','calendar','income','net-worth','forex','investments',
+            'software','projects','forecasting','analytics','ai-analyst','reports','documents',
+          ].includes(path)).map(([path,title]) => (
             <Route key={path} path={`/${path}`} element={<Suspense fallback={<PageLoader label={`Loading ${title}`} />}><ComingSoonPage title={title} /></Suspense>} />
           ))}
         </Route>

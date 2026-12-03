@@ -16,7 +16,7 @@ const features = [
   { title: 'Software Workspace', copy: 'Organise projects, tasks, milestones and learning sessions.', icon: FolderKanban, status: 'In the workspace' },
   { title: 'Activities & Habits', copy: 'Plan routines and personal activities on your calendar.', icon: CalendarDays, status: 'In the workspace' },
   { title: 'AI Personal Analyst', copy: 'Planned optional Q&A grounded in your own LIFEOS data.', icon: Sparkles, status: 'Not configured' },
-  { title: 'Secure Document Vault', copy: 'The document vault is not available yet; private media is limited to enabled modules.', icon: FileLock2, status: 'Not available yet' },
+  { title: 'Secure Document Vault', copy: 'Private document storage with owner-only access, record attachments, and short-lived download links.', icon: FileLock2, status: 'Private · sign in' },
   { title: 'Reports & Exports', copy: 'Account data export is not enabled yet; no export is promised today.', icon: BookOpenCheck, status: 'Planned' },
 ]
 
@@ -51,7 +51,7 @@ const faqs = [
   },
   {
     question: 'Is my data private?',
-    answer: 'The app uses per-user database access policies, and enabled avatar, trade and project media use private storage. The document vault and self-serve data export or account deletion are not available yet.',
+    answer: 'The app uses per-user database access policies and private storage. Documents are available only to their owner; preview and download links expire after 60 seconds. Signed-in users can export their account data or request account deletion from Settings.',
   },
   {
     question: 'Does LIFEOS connect to my broker?',
@@ -266,7 +266,7 @@ export function LandingPage() {
               <div><ShieldCheck size={19} /><span><strong>Per-user access policies</strong><small>Rows are scoped to their owner.</small></span></div>
               <div><FileLock2 size={19} /><span><strong>Private enabled media</strong><small>Signed access for avatar, trade and project files.</small></span></div>
               <div><WalletCards size={19} /><span><strong>No broker credentials</strong><small>Trading accounts store a masked reference, not a password.</small></span></div>
-              <p>Document storage, account export and self-service deletion are not available yet.</p>
+              <p>Private document storage, account export, and account deletion are available after signing in.</p>
             </div>
           </div>
         </section>

@@ -16,7 +16,7 @@ export function GlobalSearch() {
     queryFn: async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
       const pattern = `%${term.trim().replaceAll('%', '\\%').replaceAll('_', '\\_')}%`
-      const [names, headlines, emails, preferred, locations, skills, goals, activities, incomeSources, assets, transactions, forexTrades, forexInstruments, investmentNames, investmentSymbols, projects] = await Promise.all([
+      const [names, headlines, emails, preferred, locations, skills, goals, activities, incomeSources, assets, transactions, forexTrades, forexInstruments, investmentNames, investmentSymbols, projects, documents, documentDescriptions] = await Promise.all([
         supabase.from('profiles').select('id,full_legal_name,headline').ilike('full_legal_name', pattern).limit(5),
         supabase.from('profiles').select('id,full_legal_name,headline').ilike('headline', pattern).limit(5),
         supabase.from('profiles').select('id,full_legal_name,headline').ilike('email', pattern).limit(5),
@@ -33,6 +33,8 @@ export function GlobalSearch() {
         supabase.from('investment_assets').select('id,name,symbol,asset_class').ilike('name', pattern).limit(10),
         supabase.from('investment_assets').select('id,name,symbol,asset_class').ilike('symbol', pattern).limit(10),
         supabase.from('projects').select('id,name,status').ilike('name', pattern).limit(10),
+        supabase.from('documents').select('id,name,category,description,archived_at').ilike('name', pattern).limit(10),
+        supabase.from('documents').select('id,name,category,description,archived_at').ilike('description', pattern).limit(10),
       ])
       for (const result of [names, headlines, emails, preferred, locations]) {
         if (result.error) throw result.error
@@ -48,6 +50,8 @@ export function GlobalSearch() {
       if (investmentNames.error) throw investmentNames.error
       if (investmentSymbols.error) throw investmentSymbols.error
       if (projects.error) throw projects.error
+      if (documents.error) throw documents.error
+      if (documentDescriptions.error) throw documentDescriptions.error
       const matchingInstrumentIds = (forexInstruments.data ?? []).map((instrument) => instrument.id)
       const matchingTrades = matchingInstrumentIds.length
         ? await supabase.from('forex_trades').select('id,notes,status,opened_at,instrument_id')
@@ -71,6 +75,7 @@ export function GlobalSearch() {
         })) as Array<{ id: string; notes: string | null; status: string; opened_at: string; instrument_id: string; symbol: string }>,
         investmentAssets: [...new Map([...(investmentNames.data ?? []), ...(investmentSymbols.data ?? [])].map((asset) => [asset.id, asset])).values()] as Array<{ id: string; name: string; symbol: string | null; asset_class: string }>,
         projects: (projects.data ?? []) as Array<{ id: string; name: string; status: string }>,
+        documents: [...new Map([...(documents.data ?? []), ...(documentDescriptions.data ?? [])].map((document) => [document.id, document])).values()] as Array<{ id: string; name: string; category: string | null; description: string | null; archived_at: string | null }>,
       }
     },
   })
@@ -96,6 +101,7 @@ export function GlobalSearch() {
         {results.data?.forexTrades.length ? <Command.Group heading="Forex trades">{results.data.forexTrades.map((trade) => <Command.Item key={trade.id} onSelect={() => { setOpen(false); navigate('/forex') }}>{trade.symbol}<span>{trade.status} · {trade.notes ?? trade.opened_at.slice(0, 10)}</span></Command.Item>)}</Command.Group> : null}
         {results.data?.investmentAssets.length ? <Command.Group heading="Investments">{results.data.investmentAssets.map((asset) => <Command.Item key={asset.id} onSelect={() => { setOpen(false); navigate('/investments') }}>{asset.symbol || asset.name}<span>{asset.name} · {asset.asset_class.replaceAll('_', ' ')}</span></Command.Item>)}</Command.Group> : null}
         {results.data?.projects.length ? <Command.Group heading="Projects">{results.data.projects.map((project) => <Command.Item key={project.id} onSelect={() => { setOpen(false); navigate(`/projects?project=${project.id}`) }}>{project.name}<span>{project.status.replaceAll('_', ' ')}</span></Command.Item>)}</Command.Group> : null}
+        {results.data?.documents.length ? <Command.Group heading="Documents">{results.data.documents.map((document) => <Command.Item key={document.id} onSelect={() => { setOpen(false); navigate('/documents') }}>{document.name}<span>{document.category?.replaceAll('_', ' ') ?? 'Document'}{document.archived_at ? ' · Archived' : ''}{document.description ? ` · ${document.description}` : ''}</span></Command.Item>)}</Command.Group> : null}
       </Command.List>
     </Command.Dialog>
     <GlobalSearchShortcut onOpen={show}/>

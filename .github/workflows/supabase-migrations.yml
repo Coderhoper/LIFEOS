@@ -27,6 +27,6 @@ jobs:
       - uses: supabase/setup-cli@v1
       - name: Link Supabase project
         run: |
-          printf '%s' "$SUPABASE_DB_PASSWORD" | supabase link --project-ref "$SUPABASE_PROJECT_ID" --password-stdin
+          supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
       - name: Apply pending migrations
         run: supabase db push --linked --include-all --yes

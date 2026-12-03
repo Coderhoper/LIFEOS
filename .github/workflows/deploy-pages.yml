@@ -24,6 +24,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:trading
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'

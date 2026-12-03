@@ -1,0 +1,29 @@
+.attachment-panel{margin-top:14px;min-height:0}
+.attachment-panel-compact{padding:14px}
+.attachment-upload-form{margin:12px 0 16px}
+.attachment-upload-form input[type=file]{min-height:40px;padding:8px}
+.attachment-link-form{display:flex;align-items:flex-end;gap:10px;margin-bottom:16px}
+.attachment-link-form label{flex:1}
+.attachment-filters{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:10px;align-items:end;margin:14px 0}
+.attachment-archive-toggle{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--muted);font-size:12px}
+.attachment-archive-toggle input{width:auto}
+.attachment-list{display:flex;flex-direction:column;gap:9px}
+.attachment-card{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px;border:1px solid var(--border);border-radius:8px}
+.attachment-card.is-archived{opacity:.68}
+.attachment-card-main{min-width:0;flex:1}
+.attachment-card-main>strong{font-size:13px;overflow-wrap:anywhere}
+.attachment-card-main>p{margin:6px 0;color:var(--muted);font-size:12px}
+.attachment-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.document-tag-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.document-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:20px;background:rgba(201,162,75,.12);color:var(--gold);font-size:10px}
+.document-tag button{border:0;background:transparent;color:inherit;padding:0 2px;cursor:pointer}
+.document-tag-form{display:flex;align-items:center;gap:6px;margin-top:6px}
+.document-tag-form input{width:min(180px,50%);height:30px}
+.attachment-modal-backdrop,.attachment-preview-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72)}
+.attachment-modal-backdrop>div{width:min(900px,100%);max-height:90vh;overflow:auto}
+.attachment-modal-backdrop .attachment-panel{margin:0;background:var(--surface)}
+.attachment-preview{width:min(900px,100%);height:min(85vh,760px);min-height:0;display:flex;flex-direction:column}
+.attachment-preview iframe{flex:1;width:100%;min-height:0;border:1px solid var(--border);background:#fff}
+.attachment-preview img{max-width:100%;max-height:calc(85vh - 130px);object-fit:contain;align-self:center}
+.attachment-preview>button{align-self:flex-end;margin-top:10px}
+@media(max-width:650px){.attachment-filters{grid-template-columns:1fr 1fr}.attachment-card{flex-direction:column}.attachment-actions{align-self:flex-end}.attachment-link-form{align-items:stretch;flex-direction:column}.attachment-modal-backdrop{padding:8px}.attachment-modal-backdrop>div{max-height:96vh}.attachment-preview{height:92vh}}

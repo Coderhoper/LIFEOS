@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useAuth } from '../auth/AuthContext'
 import { CrudSection } from '../components/CrudSection'
+import { AttachmentPanel } from '../components/AttachmentPanel'
 import { supabase } from '../integrations/supabase/client'
 import { bookFields, certificationFields, educationFields, employmentFields, resourceFields, skillFields } from '../features/profile/recordFields'
 import type { ProfileRecord } from '../types/profile'
@@ -46,10 +47,13 @@ export function ProfilePage() {
       <div className="page-heading"><div><p className="eyebrow">Identity</p><h1>My Profile</h1><p className="page-subtitle">Your personal records, kept private to your account.</p></div></div>
       {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
       {profile.isPending && <div className="panel skeleton-list"><span /><span /></div>}
-      {profile.data && <ProfileEditor key={profile.data.id} profile={profile.data} userId={session?.user.id ?? ''}/>}
+      {profile.data && <>
+        <ProfileEditor key={profile.data.id} profile={profile.data} userId={session?.user.id ?? ''}/>
+        <AttachmentPanel entityTable="profiles" entityId={profile.data.id} compact />
+      </>}
       <div className="profile-grid">
-        <div id="education"><CrudSection title="Education" table="education" fields={educationFields} requiredFields={['institution']} /></div>
-        <div id="employment"><CrudSection title="Employment" table="employment_history" fields={employmentFields} requiredFields={['employer']} /></div>
+        <div id="education"><CrudSection title="Education" table="education" fields={educationFields} requiredFields={['institution']} attachmentEntityTable="education" /></div>
+        <div id="employment"><CrudSection title="Employment" table="employment_history" fields={employmentFields} requiredFields={['employer']} attachmentEntityTable="employment_history" /></div>
         <div id="skills"><CrudSection title="Skills" table="skills" fields={skillFields} requiredFields={['name']} /></div>
         <div id="certifications"><CrudSection title="Certifications" table="certifications" fields={certificationFields} requiredFields={['name']} /></div>
         <div id="books"><CrudSection title="Books" table="book_records" fields={bookFields} requiredFields={['title']} /></div>

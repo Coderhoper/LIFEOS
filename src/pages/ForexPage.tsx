@@ -6,6 +6,7 @@ import {
   Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { CrudSection, type FieldConfig } from '../components/CrudSection'
+import { AttachmentButton } from '../components/AttachmentPanel'
 import { EmptyState } from '../components/EmptyState'
 import { FileUploader } from '../components/FileUploader'
 import { useAuth } from '../auth/AuthContext'
@@ -1197,6 +1198,7 @@ export function ForexPage() {
               setCloseError('')
               setExitPrice('')
             }}>{isClosing ? 'Cancel close' : 'Close trade'}</button>}
+            <AttachmentButton entityTable="forex_trades" entityId={trade.id} />
             {isClosing && <form className="form-grid span-two" onSubmit={(event) => { event.preventDefault(); setCloseError(''); closeTrade.mutate(trade.id) }}>
               <label>Exit price<input type="number" min="0.00000001" step="any" value={exitPrice} onChange={(event) => setExitPrice(event.target.value)} required /></label>
               <label>Commission<input type="number" min="0" step="0.0001" value={commission} onChange={(event) => setCommission(event.target.value)} required /></label>

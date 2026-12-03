@@ -1,13 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings, type ApplicationSettings } from '../hooks/useApplicationSettings'
 import { CrudSection, type FieldConfig } from '../components/CrudSection'
 import { DataTable, type DataColumn } from '../components/DataTable'
 import { IntegrationStatusBadge } from '../components/IntegrationStatusBadge'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { supabase } from '../integrations/supabase/client'
 import { usePwaInstall } from '../pwa/PwaInstallContext'
+import { getSchedulerStatus } from '../features/integrations/status'
 
 type Integration = { integration: string; status: string; heartbeat_at: string | null }
 type AuditEntry = { id: string; table_name: string; action: string; created_at: string; record_id: string | null }
@@ -36,12 +39,86 @@ const auditColumns: DataColumn<AuditEntry>[] = [
 
 export function SettingsPage() {
   const { session } = useAuth()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { canInstall, isInstalled, promptInstall } = usePwaInstall()
   const settings = useApplicationSettings()
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [deletePassword, setDeletePassword] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [exportDownload, setExportDownload] = useState<{ url: string; expiresAt: string } | null>(null)
+
+  const exportData = useMutation({
+    mutationFn: async () => {
+      if (!supabase || !session) throw new Error('You must be signed in.')
+      const { data, error } = await supabase.functions.invoke('export-user-data')
+      if (error) throw error
+      if (!data?.data || typeof data.documents_download_url !== 'string' || typeof data.link_expires_at !== 'string') {
+        throw new Error('The export function returned an incomplete response.')
+      }
+      return data as { job_id: string; data: Record<string, unknown>; documents_download_url: string; link_expires_at: string; documents_without_files: number }
+    },
+    onSuccess: (result) => {
+      const blob = new Blob([JSON.stringify(result.data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'lifeos-user-data.json'
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setExportDownload({ url: result.documents_download_url, expiresAt: result.link_expires_at })
+      setMessage(result.documents_without_files
+        ? `Your JSON and documents ZIP are ready. ${result.documents_without_files} document record(s) had no stored file; the ZIP includes a manifest.`
+        : 'Your JSON data export is ready. Download the documents ZIP before its link expires.')
+      setErrorMessage('')
+    },
+    onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Account data could not be exported.'),
+  })
+
+  const deleteAccount = useMutation({
+    mutationFn: async (passwordValue: string) => {
+      if (!supabase || !session?.user.email) throw new Error('A sign-in email is required to re-authenticate.')
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: session.user.email,
+        password: passwordValue,
+      })
+      if (authError) throw new Error(`Re-authentication failed: ${authError.message}`)
+      const { error } = await supabase.functions.invoke('delete-account')
+      if (error) throw error
+    },
+    onSuccess: async () => {
+      if (supabase) {
+        const { error } = await supabase.auth.signOut({ scope: 'local' })
+        if (error) throw error
+      }
+      navigate('/login', { replace: true })
+    },
+    onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Account could not be deleted.'),
+  })
+
+  const toggleAiAnalyst = useMutation({
+    mutationFn: async (enabled: boolean) => {
+      if (!supabase || !session) throw new Error('You must be signed in.')
+      const { error } = await supabase.from('application_settings')
+        .update({ ai_enabled: enabled })
+        .eq('user_id', session.user.id)
+        .select('user_id')
+        .single()
+      if (error) throw error
+    },
+    onSuccess: async () => {
+      setMessage('AI analyst preference saved.')
+      setErrorMessage('')
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['application-settings', session?.user.id] }),
+        queryClient.invalidateQueries({ queryKey: ['ai-function-status', session?.user.id] }),
+      ])
+    },
+    onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'AI analyst setting could not be saved.'),
+  })
 
   async function installApp() {
     setErrorMessage('')
@@ -67,6 +144,23 @@ export function SettingsPage() {
       const { data, error } = await supabase.from('integration_status').select('integration,status,heartbeat_at')
       if (error) throw error
       return data as Integration[]
+    },
+  })
+
+  const aiStatusQuery = useQuery({
+    queryKey: ['ai-function-status', session?.user.id],
+    enabled: Boolean(supabase && session?.user.id),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.functions.invoke('ai-analyst', { body: { action: 'status' } })
+      if (error) throw error
+      const parsed = z.object({
+        state: z.enum(['not_configured', 'disabled', 'ready']),
+        enabled: z.boolean(),
+        configured: z.boolean(),
+      }).safeParse(data)
+      if (!parsed.success) throw new Error('AI status response was invalid.')
+      return parsed.data
     },
   })
 
@@ -110,6 +204,20 @@ export function SettingsPage() {
       {message && <p className="inline-success" role="status">{message}</p>}
       {errorMessage && <p className="inline-error" role="alert">{errorMessage}</p>}
       {settings.isError && <p className="inline-error" role="alert">{settings.error.message}</p>}
+      <section className="panel settings-panel stage7-ai-setting">
+        <div className="panel-heading"><h2>AI Personal Analyst</h2><span className={`status-badge ${settings.data?.ai_enabled ? '' : 'neutral'}`}>{settings.data?.ai_enabled ? 'Enabled' : 'Disabled'}</span></div>
+        <label className="stage7-toggle-row">
+          <span><strong>Allow AI analysis for this account</strong><small className="field-hint">The Edge Function checks this setting for every request. It can be enabled independently of other preferences.</small></span>
+          <input
+            type="checkbox"
+            checked={settings.data?.ai_enabled ?? false}
+            disabled={!settings.data || toggleAiAnalyst.isPending}
+            onChange={(event) => toggleAiAnalyst.mutate(event.target.checked)}
+          />
+        </label>
+        <p className="field-hint">The provider key belongs in Supabase Edge Function secrets as <code>OPENAI_API_KEY</code>, never in this app or a browser variable.</p>
+        {toggleAiAnalyst.isPending && <p className="field-hint">Saving AI analyst setting…</p>}
+      </section>
       <section className="panel settings-panel install-settings">
         <div className="panel-heading"><h2>Install LIFEOS</h2><span className="status-badge neutral">{isInstalled ? 'Installed' : 'Web app'}</span></div>
         <p className="field-hint">Install LIFEOS on this device for a standalone app experience.</p>
@@ -126,12 +234,17 @@ export function SettingsPage() {
       <section className="panel settings-panel">
         <div className="panel-heading"><h2>Integration status</h2>{statusQuery.isPending && <span className="field-hint">Loading from your account…</span>}</div>
         {statusQuery.isError && <p className="inline-error">{statusQuery.error.message}</p>}
+        {aiStatusQuery.isError && <p className="inline-error">AI status is unavailable: {aiStatusQuery.error.message}</p>}
         <div className="settings-list">{integrations.map(([key,label]) => {
           const item = statusByKey.get(key)
           const displayStatus = key === 'scheduler'
-            ? item?.heartbeat_at ? 'connected' : 'not_configured'
-            : item?.status ?? 'not_configured'
-          return <div className="settings-row" key={key}><span>{label}</span><div className="status-detail"><IntegrationStatusBadge status={displayStatus}/>{key === 'scheduler' && item?.heartbeat_at && <small>Last heartbeat: {new Date(item.heartbeat_at).toLocaleString()}</small>}</div></div>
+            ? statusQuery.isError ? 'unknown' : statusQuery.isPending ? 'checking' : getSchedulerStatus(item?.heartbeat_at)
+            : key === 'ai'
+              ? aiStatusQuery.data?.state ?? (aiStatusQuery.isPending ? 'checking' : 'unknown')
+              : statusQuery.isError ? 'unknown' : statusQuery.isPending ? 'checking' : item?.status ?? 'not_configured'
+          const heartbeatAt = item?.heartbeat_at
+          const validHeartbeat = heartbeatAt && Number.isFinite(Date.parse(heartbeatAt))
+          return <div className="settings-row" key={key}><span>{label}</span><div className="status-detail"><IntegrationStatusBadge status={displayStatus}/>{key === 'scheduler' && validHeartbeat && <small>Last heartbeat: {new Date(heartbeatAt).toLocaleString()}</small>}</div></div>
         })}</div>
       </section>
       <section className="panel settings-panel">
@@ -143,8 +256,30 @@ export function SettingsPage() {
       <CrudSection title="Manual exchange rates" table="exchange_rates" fields={exchangeRateFields} requiredFields={['base','quote']} offlineSensitive />
       <section className="panel settings-panel">
         <div className="panel-heading"><h2>Data export</h2></div>
-        <p className="field-hint">Export becomes available in Stage 8 when the data-rights workflow is implemented.</p>
-        <button className="secondary-button" disabled>Export account data — unavailable until Stage 8</button>
+        <p className="field-hint">Download a JSON export of your account data and a ZIP of your private documents. The ZIP link expires after 60 seconds.</p>
+        <button className="secondary-button" disabled={exportData.isPending} onClick={() => exportData.mutate()}>
+          {exportData.isPending ? 'Preparing export…' : 'Export account data'}
+        </button>
+        {exportDownload && <p className="field-hint">Documents ZIP link expires {new Date(exportDownload.expiresAt).toLocaleTimeString()}.
+          {' '}<a href={exportDownload.url} download>Download documents ZIP</a></p>}
+      </section>
+      <section className="panel settings-panel">
+        <div className="panel-heading"><h2>Delete account</h2></div>
+        <p className="field-hint">Permanently remove your account, records, and private storage. This cannot be undone. Your password is required again.</p>
+        <label>Re-enter your password<input type="password" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} /></label>
+        <button className="danger-button" disabled={!deletePassword || deleteAccount.isPending} onClick={() => setConfirmDelete(true)}>Delete my account</button>
+        <ConfirmDialog
+          open={confirmDelete}
+          title="Permanently delete your account?"
+          description="All account records and private files will be removed. This action cannot be undone."
+          confirmLabel="Delete account"
+          busy={deleteAccount.isPending}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => {
+            setConfirmDelete(false)
+            deleteAccount.mutate(deletePassword)
+          }}
+        />
       </section>
       <section className="panel settings-panel">
         <div className="panel-heading"><h2>Audit log</h2><span className="field-hint">Latest 50 changes</span></div>
