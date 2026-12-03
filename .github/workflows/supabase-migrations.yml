@@ -25,5 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
+      - name: Link Supabase project
+        run: |
+          printf '%s' "$SUPABASE_DB_PASSWORD" | supabase link --project-ref "$SUPABASE_PROJECT_ID" --password-stdin
       - name: Apply pending migrations
-        run: supabase db push --remote "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
+        run: supabase db push --linked --include-all --yes

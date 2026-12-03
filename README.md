@@ -1,4 +1,7 @@
 # LIFEOS
+A modern system for personal use
+
+# LIFEOS
 
 Personal Life, Wealth & Performance Operating System.
 
