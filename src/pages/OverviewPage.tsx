@@ -44,7 +44,7 @@ export function OverviewPage() {
       if (!supabase) throw new Error('Supabase is not configured.')
       const { data, error } = await supabase.from('dashboard_layouts').select('layout').maybeSingle()
       if (error) throw error
-      return data?.layout as Widget[] | null
+      return (data?.layout as Widget[] | null | undefined) ?? null
     },
   })
   const goals = useQuery({

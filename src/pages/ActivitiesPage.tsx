@@ -415,7 +415,7 @@ export function ActivitiesPage() {
     </section>}
     <section className="panel analytics-panel">
       <div className="panel-heading"><h2>Productivity analytics</h2><span className="field-hint">Logged time by category in the selected range</span></div>
-      {analyticsQuery.data?.length ? <div className="activity-chart"><ResponsiveContainer width="100%" height={230}><BarChart data={analyticsQuery.data}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="category" stroke="var(--muted)" /><YAxis stroke="var(--muted)" /><Tooltip /><Bar dataKey="minutes" fill="#c9a24b" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer></div> : <EmptyState title="No completed activity time in this range" />}
+      {analyticsQuery.data?.length ? <div className="activity-chart"><ResponsiveContainer width="100%" height={230}><BarChart data={analyticsQuery.data}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="category" stroke="var(--muted)" /><YAxis stroke="var(--muted)" /><Tooltip /><Bar dataKey="minutes" fill="var(--chart-gold)" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer></div> : <EmptyState title="No completed activity time in this range" />}
     </section>
     <section className="panel activity-planner">
       <div className="panel-heading planner-heading"><h2>{mode === 'daily' ? 'Daily planner' : mode === 'weekly' ? 'Weekly planner' : 'Activity list'}</h2>

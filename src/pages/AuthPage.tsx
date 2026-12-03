@@ -28,7 +28,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
   })
   const emailForm = useForm<{ email: string }>({ resolver: zodResolver(emailSchema) })
 
-  if (session && mode !== 'reset') return <Navigate to="/" replace />
+  if (session && mode !== 'reset') return <Navigate to="/overview" replace />
 
   async function submitCredentials(values: Credentials) {
     if (!supabase) return
@@ -43,13 +43,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
           options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
         })
         if (error) throw error
-        if (data.session) navigate('/')
+        if (data.session) navigate('/overview')
         else setMessage('Check your email to confirm your account, then sign in.')
       } else {
         const { error } = await supabase.auth.signInWithPassword(values)
         if (error) throw error
         const from = (location.state as { from?: unknown } | null)?.from
-        navigate(typeof from === 'string' && from.startsWith('/') ? from : search.get('next') || '/', { replace: true })
+        navigate(typeof from === 'string' && from.startsWith('/') ? from : search.get('next') || '/overview', { replace: true })
       }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Authentication failed.')

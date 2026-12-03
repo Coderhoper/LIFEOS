@@ -19,6 +19,8 @@ const ForexPage = lazy(() => import('./pages/ForexPage').then((module) => ({ def
 const InvestmentsPage = lazy(() => import('./pages/InvestmentsPage').then((module) => ({ default: module.InvestmentsPage })))
 const SoftwarePage = lazy(() => import('./pages/SoftwarePage').then((module) => ({ default: module.SoftwarePage })))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((module) => ({ default: module.ProjectsPage })))
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
+const CreditsPage = lazy(() => import('./pages/CreditsPage').then((module) => ({ default: module.CreditsPage })))
 
 const modules = [
   ['goals','Goals'], ['income','Income'], ['forex','Forex Trading'],
@@ -31,13 +33,15 @@ const modules = [
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Suspense fallback={<PageLoader label="Loading LIFEOS" />}><LandingPage /></Suspense>} />
+      <Route path="/credits" element={<Suspense fallback={<PageLoader label="Loading image credits" />}><CreditsPage /></Suspense>} />
       <Route path="/login" element={<Suspense fallback={<PageLoader label="Loading sign in" />}><AuthPage mode="login" /></Suspense>} />
       <Route path="/register" element={<Suspense fallback={<PageLoader label="Loading registration" />}><AuthPage mode="register" /></Suspense>} />
       <Route path="/forgot-password" element={<Suspense fallback={<PageLoader label="Loading password reset" />}><AuthPage mode="forgot" /></Suspense>} />
       <Route path="/reset-password" element={<Suspense fallback={<PageLoader label="Loading password reset" />}><AuthPage mode="reset" /></Suspense>} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Suspense fallback={<PageLoader label="Loading LIFEOS" />}><AppShell /></Suspense>}>
-          <Route path="/" element={<Suspense fallback={<PageLoader label="Loading overview" />}><OverviewPage /></Suspense>} />
+          <Route path="/overview" element={<Suspense fallback={<PageLoader label="Loading overview" />}><OverviewPage /></Suspense>} />
           <Route path="/profile" element={<Suspense fallback={<PageLoader label="Loading profile" />}><ProfilePage /></Suspense>} />
           <Route path="/goals" element={<Suspense fallback={<PageLoader label="Loading goals" />}><GoalsPage /></Suspense>} />
           <Route path="/activities" element={<Suspense fallback={<PageLoader label="Loading activities" />}><ActivitiesPage /></Suspense>} />

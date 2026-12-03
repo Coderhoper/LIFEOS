@@ -428,7 +428,7 @@ export function SoftwarePage() {
               <XAxis dataKey="date" tick={{ fill: 'var(--muted)', fontSize: 10 }} />
               <YAxis allowDecimals tick={{ fill: 'var(--muted)', fontSize: 10 }} />
               <Tooltip />
-              <Bar dataKey="hours" name="Hours" fill="#C9A24B" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="hours" name="Hours" fill="var(--chart-gold)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div> : <EmptyState title="No learning sessions yet" action="Log a session to build your hours chart." />}

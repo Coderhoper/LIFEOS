@@ -958,7 +958,7 @@ export function ForexPage() {
           <div className="stage3-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={drawdown}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="closed_at" tickFormatter={(value) => periodLabel(String(value))} stroke="var(--muted)" /><YAxis stroke="var(--muted)" />
             <Tooltip formatter={(value) => formatMoney(Number(value), statsQuery.data?.currency ?? baseCurrency)} />
-            <Line type="monotone" dataKey="drawdown" name="Drawdown" stroke="#EF4444" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="drawdown" name="Drawdown" stroke="var(--chart-red)" strokeWidth={2} dot={false} />
           </LineChart></ResponsiveContainer></div>}
       </section>
       <section className="panel stage3-panel">

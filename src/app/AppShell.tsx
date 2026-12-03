@@ -15,7 +15,7 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { usePwaInstall } from '../pwa/PwaInstallContext'
 
 const items = [
-  ['Overview','/',LayoutDashboard], ['My Profile','/profile',UserRound], ['Goals','/goals',Goal],
+  ['Overview','/overview',LayoutDashboard], ['My Profile','/profile',UserRound], ['Goals','/goals',Goal],
   ['Income','/income',CircleDollarSign], ['Forex Trading','/forex',TrendingUp],
   ['Investments','/investments',WalletCards], ['Software Engineering','/software',GraduationCap],
   ['Projects','/projects',FolderKanban], ['Activities','/activities',Activity],
@@ -26,7 +26,7 @@ const items = [
 ] as const
 
 const mobileTabs = [
-  ['Overview', '/', LayoutDashboard],
+  ['Overview', '/overview', LayoutDashboard],
   ['Goals', '/goals', Goal],
   ['Money', '/income', CircleDollarSign],
   ['Trade', '/forex', TrendingUp],
@@ -118,7 +118,7 @@ export function AppShell() {
         <button className="collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={18}/></button>
         <nav className="nav-list" aria-label="Primary navigation">
           {items.map(([label,path,Icon]) => (
-            <NavLink key={path} to={path} end={path==='/'} className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
+            <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
               <Icon size={18}/>{!collapsed&&<span>{label}</span>}
             </NavLink>
           ))}
@@ -154,7 +154,7 @@ export function AppShell() {
         {installError && <p className="inline-error" role="alert">{installError}</p>}
       </section>}
       <nav className="mobile-tabbar" aria-label="Mobile navigation">
-        {mobileTabs.map(([label,path,Icon]) => <NavLink key={path} to={path} end={path === '/'} className={({isActive}) => `mobile-tab-item ${isActive ? 'active' : ''}`}>
+        {mobileTabs.map(([label,path,Icon]) => <NavLink key={path} to={path} end className={({isActive}) => `mobile-tab-item ${isActive ? 'active' : ''}`}>
           <Icon size={20}/><span>{label}</span>
         </NavLink>)}
         <button className={`mobile-tab-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpenAtPath(moreOpen ? null : location.pathname)} aria-expanded={moreOpen} aria-label="Open more navigation">
@@ -164,7 +164,7 @@ export function AppShell() {
       {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpenAtPath(null)}>
         <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={(event) => event.stopPropagation()}>
           <div className="mobile-more-heading"><h2 id="mobile-more-title">All sections</h2><button className="icon-button" onClick={() => setMoreOpenAtPath(null)} aria-label="Close navigation"><X size={18}/></button></div>
-          <nav className="mobile-more-list">{items.map(([label,path,Icon]) => <NavLink key={path} to={path} end={path === '/'} onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
+          <nav className="mobile-more-list">{items.map(([label,path,Icon]) => <NavLink key={path} to={path} end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
             <Icon size={19}/><span>{label}</span>
           </NavLink>)}</nav>
         </section>

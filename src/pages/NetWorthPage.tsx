@@ -306,7 +306,7 @@ export function NetWorthPage() {
         {!categoryTotals.size ? <EmptyState title="No asset valuations yet" action="Create an asset and record its current value." /> :
           <div className="stage3-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={[...categoryTotals].map(([category, value]) => ({ category: category.replaceAll('_', ' '), value }))}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="category" stroke="var(--muted)" /><YAxis stroke="var(--muted)" />
-            <Tooltip formatter={(value) => formatMoney(Number(value), current?.currency ?? baseCurrency)} /><Bar dataKey="value" fill="var(--gold)" />
+            <Tooltip formatter={(value) => formatMoney(Number(value), current?.currency ?? baseCurrency)} /><Bar dataKey="value" fill="var(--chart-green)" />
           </BarChart></ResponsiveContainer></div>}
       </section>
       <section className="panel stage3-panel">
@@ -314,7 +314,7 @@ export function NetWorthPage() {
         {!liabilityCategoryTotals.size ? <EmptyState title="No liability valuations yet" /> :
           <div className="stage3-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={[...liabilityCategoryTotals].map(([category, value]) => ({ category: category.replaceAll('_', ' '), value }))}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="category" stroke="var(--muted)" /><YAxis stroke="var(--muted)" />
-            <Tooltip formatter={(value) => formatMoney(Number(value), current?.currency ?? baseCurrency)} /><Bar dataKey="value" fill="#EF4444" />
+            <Tooltip formatter={(value) => formatMoney(Number(value), current?.currency ?? baseCurrency)} /><Bar dataKey="value" fill="var(--chart-red)" />
           </BarChart></ResponsiveContainer></div>}
       </section>
       <section className="panel stage3-panel">

@@ -160,7 +160,7 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
       <div className="panel-heading"><h2>{title}</h2><button className="secondary-button compact" onClick={startCreate}>Add</button></div>
       {records.isPending && <div className="skeleton-list"><span /><span /></div>}
       {records.isError && <p className="inline-error" role="alert">{records.error.message}</p>}
-      {records.data?.length === 0 && !formOpen && <EmptyState title={`No ${title.toLowerCase()} records`} action={`Add ${title.toLowerCase()}`} />}
+      {records.data?.length === 0 && !formOpen && <EmptyState title={`No ${title.toLowerCase()} records`} action={`Add ${title.toLowerCase()}`} onAction={startCreate} />}
       {!!records.data?.length && <div className="record-list">{records.data.map((record) => (
         <article className="record-card" key={record.id}>
           <div className="record-card-main"><strong>{display(record[requiredFields[0]])}</strong>
