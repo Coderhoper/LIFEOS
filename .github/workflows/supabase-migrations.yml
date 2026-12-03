@@ -29,4 +29,9 @@ jobs:
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
       - name: Apply pending migrations
-        run: supabase db push --linked --include-all --yes
+        run: supabase db push --linked --include-all
+      - name: Deploy Edge Functions
+        run: |
+          supabase functions deploy ai-analyst
+          supabase functions deploy delete-account
+          supabase functions deploy export-user-data
