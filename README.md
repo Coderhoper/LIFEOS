@@ -36,6 +36,10 @@ Install LIFEOS from Settings or the browser's install prompt when supported. Pus
 
 On screens narrower than 768px, navigation moves to a safe-area-aware bottom bar and “More” sheet, with Quick Add as a floating action button. Tablet and desktop retain the sidebar. Verify the production build and test at 360px and 412px on target browsers; installation behavior depends on browser/platform support. The actual device-installed PWA behavior has not been verified as part of this source change.
 
+### Native Android app
+
+LIFEOS can also be packaged as an Android app with Capacitor. Install Android Studio with its Android SDK and a supported JDK, then run `npm install`, set `.env.local` using `.env.example`, and add `lifeos://auth/callback` to the Supabase Auth redirect URL allow-list. `npm run android:sync` builds and copies the web assets; use `npm run android:open` to open the project in Android Studio, or `npm run android:apk` to build a debug APK on Windows. The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. A release APK/AAB must be signed before distribution. The Android app uses the same Supabase backend and public anon key as the web app; never bundle a service-role key.
+
 ## Stage 3 finance
 
 The Stage 3 migration (`20261202004000_stage3_financial_system.sql`) is additive and must be applied after Stage 1, Stage 2, and the PWA settings migrations. It adds append-only ledger postings, user-created income sources and categories, expected/earned/received income, accounts and internal transfers, asset/liability valuation history, net-worth snapshots, and reporting views. No sample income sources, account balances, assets, liabilities, or financial amounts are seeded.

@@ -576,9 +576,13 @@ export function InvestmentsPage() {
     <section className="panel stage3-panel">
       <div className="panel-heading"><h2>Record investment transaction</h2><span className="field-hint">Original currency and base-currency conversion are saved with the transaction date.</span></div>
       <form className="form-grid" onSubmit={submitTransaction}>
-        <label>Investment account<select value={accountId || activeAccounts[0]?.id || ''} onChange={(event) => setAccountId(event.target.value)} required><option value="">Choose account</option>{activeAccounts.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.currency}</option>)}</select></label>
+        <label>Investment account<select value={accountId || activeAccounts[0]?.id || ''} onChange={(event) => setAccountId(event.target.value)} required><option value="">Choose account</option>{activeAccounts.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.currency}</option>)}</select>
+          {!activeAccounts.length && <span className="field-hint">First add a provider and account in <a href="#investment-setup">investment setup</a>.</span>}
+        </label>
         <label>Transaction type<select value={txType} onChange={(event) => setTxType(event.target.value as TransactionType)}>{transactionTypes.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-        {(txType === 'buy' || txType === 'sell') && <label>Investment asset<select value={assetId} onChange={(event) => { setAssetId(event.target.value); const selected = assets.find((item) => item.id === event.target.value); if (selected) setCurrency(selected.currency) }} required><option value="">Choose asset</option>{assets.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.symbol ? `${item.symbol} · ` : ''}{item.name}</option>)}</select></label>}
+        {(txType === 'buy' || txType === 'sell') && <label>Investment asset<select value={assetId} onChange={(event) => { setAssetId(event.target.value); const selected = assets.find((item) => item.id === event.target.value); if (selected) setCurrency(selected.currency) }} required><option value="">Choose asset</option>{assets.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.symbol ? `${item.symbol} · ` : ''}{item.name}</option>)}</select>
+          {!assets.some((item) => item.is_active) && <span className="field-hint">Add your asset in <a href="#investment-setup">investment setup</a>.</span>}
+        </label>}
         {txType === 'buy' || txType === 'sell' ? <>
           <label>Quantity<input type="number" min="0.00000001" step="any" value={quantity} onChange={(event) => setQuantity(event.target.value)} required /></label>
           <label>Unit price<input type="number" min="0.00000001" step="any" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} required /></label>
@@ -599,7 +603,7 @@ export function InvestmentsPage() {
       </form>
     </section>
 
-    <section className="stage3-two-column">
+    <section className="stage3-two-column" id="investment-setup">
       <CrudSection title="Investment providers" table="investment_providers" fields={providerFields} requiredFields={['name','provider_type']} offlineSensitive />
       <CrudSection title="Investment accounts" table="investment_accounts" fields={accountFields} requiredFields={['name','provider_id','account_type','currency']} offlineSensitive />
       <CrudSection title="Investment asset catalogue" table="investment_assets" fields={assetFields} requiredFields={['name','asset_class','currency']} offlineSensitive />

@@ -8,11 +8,17 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "android:sync": "npm run build -- --base / && cap sync android",
+    "android:open": "cap open android",
+    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
     "test:unit": "vitest run",
     "test:rls": "node tests/rls.test.mjs",
     "test:trading": "node --test tests/trading.test.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
     "@hookform/resolvers": "^7.0.10",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
@@ -34,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -45,5 +52,8 @@
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }

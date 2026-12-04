@@ -880,6 +880,7 @@ export function ForexPage() {
         <label>Trading account<select value={tradeAccountId || selectedTradeAccount?.account_id || ''} onChange={(event) => setTradeAccountId(event.target.value)} required>
           <option value="">Choose account</option>{activeAccounts.map((account) => <option key={account.account_id} value={account.account_id}>{account.name} · {account.currency}</option>)}
         </select></label>
+        {!activeAccounts.length && <p className="field-hint span-two">Create your trading account first in <a href="#trading-account-management">Trading accounts</a>. Use a masked account reference only.</p>}
         <label>Instrument<select value={tradeInstrumentId || activeInstruments[0]?.id || ''} onChange={(event) => setTradeInstrumentId(event.target.value)} required>
           <option value="">Choose instrument</option>{activeInstruments.map((instrument) => <option key={instrument.id} value={instrument.id}>{instrument.symbol}</option>)}
         </select></label>
@@ -981,7 +982,7 @@ export function ForexPage() {
       </section>
     </section>
 
-    <section className="panel stage3-panel">
+    <section className="panel stage3-panel" id="trading-account-management">
       <div className="panel-heading"><h2>Trading accounts</h2><span className="field-hint">Broker-reported equity is used when entered; otherwise equity equals realised balance (no live prices).</span></div>
       {!accounts.length ? <EmptyState title="No trading accounts yet" action="Add your broker account details below. Store only a masked reference." /> :
         <div className="record-list">{accounts.map((account) => <article className="record-card" key={account.account_id}>

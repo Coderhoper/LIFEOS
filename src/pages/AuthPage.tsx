@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Capacitor } from '@capacitor/core'
 import { supabase } from '../integrations/supabase/client'
 import { useAuth } from '../auth/AuthContext'
 
@@ -13,6 +14,13 @@ const credentialsSchema = z.object({
 type Credentials = z.infer<typeof credentialsSchema>
 
 const emailSchema = z.object({ email: z.email('Enter a valid email address') })
+
+function authRedirectUrl(path = '') {
+  if (!Capacitor.isNativePlatform()) return `${window.location.origin}${import.meta.env.BASE_URL}${path}`
+  return path === 'reset-password'
+    ? 'lifeos://auth/callback?type=recovery'
+    : 'lifeos://auth/callback'
+}
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 'reset' }) {
   const { session, setupRequired } = useAuth()
@@ -40,7 +48,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
         const { data, error } = await supabase.auth.signUp({
           email: values.email,
           password: values.password,
-          options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
+          options: { emailRedirectTo: authRedirectUrl() },
         })
         if (error) throw error
         if (data.session) navigate('/overview')
@@ -65,7 +73,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
     setMessage('')
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password`,
+        redirectTo: authRedirectUrl('reset-password'),
       })
       if (error) throw error
       setMessage('If the address belongs to an account, a password reset email has been sent.')

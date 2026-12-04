@@ -59,6 +59,13 @@ const sourceFields: FieldConfig[] = [
   { key: 'is_active', label: 'Active', type: 'checkbox' },
   { key: 'notes', label: 'Notes', type: 'textarea' },
 ]
+const starterIncomeSources = [
+  { name: 'Salary', category: 'Employment', source_type: 'employment' },
+  { name: 'Freelance income', category: 'Freelancing', source_type: 'freelancing' },
+  { name: 'Business income', category: 'Business', source_type: 'business' },
+  { name: 'Investment income', category: 'Investment', source_type: 'investment' },
+  { name: 'Other income', category: 'Other', source_type: 'other' },
+]
 const accountFields: FieldConfig[] = [
   { key: 'name', label: 'Account name', required: true },
   { key: 'account_type', label: 'Account type', type: 'select', required: true, options: ['checking', 'savings', 'cash', 'mobile_money', 'investment', 'other'] },
@@ -194,6 +201,35 @@ export function IncomePage() {
       const { data, error } = await supabase.from('v_income_concentration').select('*').order('earned_base', { ascending: false })
       if (error) throw error
       return (data ?? []) as Concentration[]
+    },
+  })
+  const addStarterSources = useMutation({
+    mutationFn: async () => {
+      if (!supabase || !session) throw new Error('Sign in before adding income sources.')
+      if (!settings.data?.base_currency) throw new Error('Set your base currency in Settings before adding income sources.')
+      const { error: categoriesError } = await supabase.from('income_category_lookup').upsert(
+        [...new Set(starterIncomeSources.map((source) => source.category))]
+          .map((name) => ({ user_id: session.user.id, name })),
+        { onConflict: 'user_id,name', ignoreDuplicates: true },
+      )
+      if (categoriesError) throw categoriesError
+
+      const { error: sourcesError } = await supabase.from('income_sources').upsert(
+        starterIncomeSources.map((source) => ({
+          ...source,
+          user_id: session.user.id,
+          currency: settings.data.base_currency,
+          is_active: true,
+        })),
+        { onConflict: 'user_id,name', ignoreDuplicates: true },
+      )
+      if (sourcesError) throw sourcesError
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['income-sources', session?.user.id] }),
+        queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, 'income_category_lookup'] }),
+      ])
     },
   })
   const rateQuery = useQuery({
@@ -341,6 +377,15 @@ export function IncomePage() {
     {!isOnline && <p className="inline-error" role="status">You're offline – income changes need a connection.</p>}
     {(sourcesQuery.isError || categoriesQuery.isError || accountsQuery.isError || transactionsQuery.isError || ledgerQuery.isError || monthlyQuery.isError || annualQuery.isError || expectedQuery.isError || concentrationQuery.isError) &&
       <p className="inline-error" role="alert">{sourcesQuery.error?.message ?? categoriesQuery.error?.message ?? accountsQuery.error?.message ?? transactionsQuery.error?.message ?? ledgerQuery.error?.message ?? monthlyQuery.error?.message ?? annualQuery.error?.message ?? expectedQuery.error?.message ?? concentrationQuery.error?.message}</p>}
+    {sourcesQuery.isSuccess && sources.length === 0 && <section className="panel">
+      <div className="panel-heading"><h2>Set up income sources</h2></div>
+      <p className="field-hint">Your account starts with no sources. Add common editable templates, or create your own under Income sources below. This creates no income transactions or amounts.</p>
+      {addStarterSources.isError && <p className="inline-error" role="alert">{addStarterSources.error.message}</p>}
+      {!settings.data?.base_currency && <p className="field-hint">Set your base currency in Settings before adding sources.</p>}
+      <button className="secondary-button" disabled={!isOnline || addStarterSources.isPending || !settings.data?.base_currency} onClick={() => addStarterSources.mutate()}>
+        {addStarterSources.isPending ? 'Adding sources…' : 'Add common source templates'}
+      </button>
+    </section>}
 
     {creating && <section className="panel form-panel mobile-sheet-open">
       <div className="panel-heading"><h2>Record income</h2><button className="icon-button" aria-label="Close income form" onClick={() => setCreating(false)}>×</button></div>
@@ -348,6 +393,7 @@ export function IncomePage() {
         <label>Income source<select value={sourceId} onChange={(event) => setSourceId(event.target.value)} required>
           <option value="">Choose a source</option>{sources.filter((source) => source.is_active).map((source) => <option key={source.id} value={source.id}>{source.name} · {source.category}</option>)}
         </select></label>
+        {activeSourceCount === 0 && <p className="field-hint span-two">No active income sources yet. Add templates above or <a href="#income-source-setup">create a custom source below</a> before recording income.</p>}
         <label>Stage<select value={stage} onChange={(event) => setStage(event.target.value as IncomeTransaction['stage'])}>
           <option value="expected">Expected</option><option value="earned">Earned</option><option value="received">Received</option>
         </select></label>
@@ -495,9 +541,11 @@ export function IncomePage() {
       <CrudSection title="Income categories" table="income_category_lookup" fields={[
         { key: 'name', label: 'Category name', required: true },
       ]} requiredFields={['name']} offlineSensitive />
-      <CrudSection title="Income sources" table="income_sources" fields={sourceFields.map((field) => field.key === 'category'
-        ? { ...field, type: 'select', options: (categoriesQuery.data ?? []).map((category) => category.name) }
-        : field)} requiredFields={['name','category']} offlineSensitive />
+      <div id="income-source-setup">
+        <CrudSection title="Income sources" table="income_sources" fields={sourceFields.map((field) => field.key === 'category'
+          ? { ...field, type: 'select', options: (categoriesQuery.data ?? []).map((category) => category.name) }
+          : field)} requiredFields={['name','category']} offlineSensitive />
+      </div>
       <CrudSection title="Personal accounts" table="personal_accounts" fields={accountFields} requiredFields={['name','account_type']} offlineSensitive />
     </div>
     <CrudSection
