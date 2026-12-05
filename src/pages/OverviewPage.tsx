@@ -224,7 +224,7 @@ export function OverviewPage() {
   const today = new Intl.DateTimeFormat('en-KE', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi',
   }).format(new Date())
-  const firstName = displayName === 'Your profile' ? 'there' : displayName.trim().split(/\\s+/)[0]
+  const firstName = displayName === 'Your profile' ? 'there' : displayName.trim().split(/\s+/)[0]
 
   return <div className="overview-page">
     <section className="overview-hero">
