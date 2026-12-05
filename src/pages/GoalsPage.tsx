@@ -302,7 +302,7 @@ export function GoalsPage() {
     saveChild.mutate({ table, payload })
   }
 
-  return <div>
+  return <div className="goals-page">
     <div className="page-heading">
       <div><p className="eyebrow">Plan and measure</p><h1>Goals</h1><p className="page-subtitle">Progress is derived from each goal’s measurement method.</p></div>
       <div className="heading-actions">
