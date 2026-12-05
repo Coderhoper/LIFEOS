@@ -863,7 +863,7 @@ export function ForexPage() {
   const selectedEquityAccount = equityAccountId || accounts[0]?.account_id || ''
   const selectedAccountEquity = equityQuery.data?.filter((item) => item.account_id === selectedEquityAccount) ?? []
 
-  return <div>
+  return <div className="forex-page">
     <div className="page-heading">
       <div><p className="eyebrow">Trading</p><h1>Forex Trading</h1><p className="page-subtitle">Trade records and analytics use closed positions only. No broker credentials or live prices are stored.</p></div>
       <button className="primary-button" disabled={!isOnline} onClick={() => { setCreating((value) => !value); setFormError('') }}>
