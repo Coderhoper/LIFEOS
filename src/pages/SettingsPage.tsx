@@ -66,7 +66,7 @@ export function SettingsPage() {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'lifeos-user-data.json'
+      link.download = 'atlas-user-data.json'
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       setExportDownload({ url: result.documents_download_url, expiresAt: result.link_expires_at })
@@ -124,13 +124,13 @@ export function SettingsPage() {
     setErrorMessage('')
     if (!canInstall) {
       setMessage(isInstalled
-        ? 'LIFEOS is already installed.'
+        ? 'ATLAS is already installed.'
         : 'To install, use your browser menu and choose “Install app” or “Add to Home Screen”.')
       return
     }
     try {
       const choice = await promptInstall()
-      setMessage(choice?.outcome === 'accepted' ? 'LIFEOS installation started.' : 'Installation was not completed.')
+      setMessage(choice?.outcome === 'accepted' ? 'ATLAS installation started.' : 'Installation was not completed.')
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'The install prompt could not be opened.')
     }
@@ -219,8 +219,8 @@ export function SettingsPage() {
         {toggleAiAnalyst.isPending && <p className="field-hint">Saving AI analyst setting…</p>}
       </section>
       <section className="panel settings-panel install-settings">
-        <div className="panel-heading"><h2>Install LIFEOS</h2><span className="status-badge neutral">{isInstalled ? 'Installed' : 'Web app'}</span></div>
-        <p className="field-hint">Install LIFEOS on this device for a standalone app experience.</p>
+        <div className="panel-heading"><h2>Install ATLAS</h2><span className="status-badge neutral">{isInstalled ? 'Installed' : 'Web app'}</span></div>
+        <p className="field-hint">Install ATLAS on this device for a standalone app experience.</p>
         <button className="secondary-button" onClick={() => void installApp()} disabled={isInstalled}>Install app</button>
       </section>
       <section className="panel settings-panel">
@@ -284,7 +284,7 @@ export function SettingsPage() {
       <section className="panel settings-panel">
         <div className="panel-heading"><h2>Audit log</h2><span className="field-hint">Latest 50 changes</span></div>
         {auditQuery.isError && <p className="inline-error" role="alert">{auditQuery.error.message}</p>}
-        {auditQuery.data && <DataTable rows={auditQuery.data} columns={auditColumns} filename="lifeos-audit-log.csv" />}
+        {auditQuery.data && <DataTable rows={auditQuery.data} columns={auditColumns} filename="atlas-audit-log.csv" />}
       </section>
     </div>
   )

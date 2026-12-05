@@ -193,7 +193,7 @@ export function AnalyticsPage() {
                 <Line type="monotone" dataKey="forexFunding" name="Forex account funding" stroke="#60a5fa" strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart></ResponsiveContainer>
             </div>}
-          <p className="field-hint">All three series are converted to your LIFEOS base currency. Forex funding is capital deposited into trading accounts, not trading profit.</p>
+          <p className="field-hint">All three series are converted to your ATLAS base currency. Forex funding is capital deposited into trading accounts, not trading profit.</p>
         </section>
         <section className="panel stage7-chart-panel">
           <div className="panel-heading"><h2>Investment principal & profit curve</h2><span className="field-hint">{performanceCurveQuery.data?.[0]?.currency ?? 'base currency'}</span></div>
