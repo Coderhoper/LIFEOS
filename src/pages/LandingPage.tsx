@@ -110,6 +110,17 @@ function DashboardPreview() {
   )
 }
 
+function LearningProgressShowcase() {
+ const weeklyHours=[1.5,2.2,2.8,3.4,3.1,4.2,5,4.6]
+ const modules=[{name:'HTML foundations',progress:100},{name:'CSS & responsive design',progress:82},{name:'JavaScript fundamentals',progress:64},{name:'React & component design',progress:38},{name:'Backend APIs & databases',progress:16}]
+ return <section className="landing-section learning-showcase" aria-labelledby="learning-showcase-title"><div className="landing-container">
+ <div className="landing-section-heading"><div><p className="landing-kicker">LEARNING ANALYTICS</p><h2 id="learning-showcase-title">Make progress <em>visible.</em></h2></div><p>See how ATLAS turns learning sessions into useful progress indicators and course milestones.</p></div>
+ <div className="learning-demo-grid">
+ <article className="learning-demo-card"><div className="learning-demo-heading"><div><p className="landing-kicker">WEEKLY LEARNING HOURS</p><h3>Build a learning rhythm</h3></div><span className="sample-data-pill">Sample data</span></div><div className="learning-demo-stat"><strong>4.6h</strong><span>latest sample week</span></div>
+ <svg className="learning-hours-chart" viewBox="0 0 560 190" role="img" aria-label="Sample weekly learning hours trend from 1.5 to 5 hours"><path className="learning-grid-line" d="M36 25H540M36 70H540M36 115H540M36 160H540"/><path className="learning-chart-area" d="M36 132 L108 116 L180 98 L252 78 L324 88 L396 52 L468 25 L540 38 L540 160 L36 160Z"/><path className="learning-chart-line" d="M36 132 L108 116 L180 98 L252 78 L324 88 L396 52 L468 25 L540 38"/>{weeklyHours.map((hour,index)=><circle key={index} cx={36+index*72} cy={160-hour*27} r="4" className="learning-chart-point"/>)}<g className="learning-chart-labels"><text x="36" y="182">W1</text><text x="180" y="182">W3</text><text x="324" y="182">W5</text><text x="468" y="182">W7</text><text x="540" y="182">W8</text></g></svg><p className="learning-demo-note">Illustrative weekly hours — not a real user's activity.</p></article>
+ <article className="learning-demo-card"><div className="learning-demo-heading"><div><p className="landing-kicker">COURSE TRACKER</p><h3>Full-Stack Web Development</h3></div><span className="sample-data-pill">Sample course</span></div><div className="learning-course-summary"><strong>60%</strong><span>illustrative course completion</span></div><div className="learning-course-bars">{modules.map(module=><div className="learning-course-row" key={module.name}><div><span>{module.name}</span><strong>{module.progress}%</strong></div><div className="learning-course-track"><span style={{width:`${module.progress}%`}}/></div></div>)}</div><p className="learning-demo-note">Fictional course milestones used only to demonstrate the learning dashboard.</p></article>
+ </div></div></section>
+}
 export function LandingPage() {
   const { session } = useAuth()
   const { theme, toggleTheme } = usePublicTheme()
@@ -223,6 +234,7 @@ export function LandingPage() {
           </div>
         </section>
 
+        <LearningProgressShowcase />
         <section className="landing-integrity">
           <div className="landing-container landing-integrity-inner">
             <span className="landing-integrity-icon"><Landmark size={23} /></span>
