@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../integrations/supabase/client'
 import { useAuth } from '../auth/AuthContext'
 import { EmptyState } from '../components/EmptyState'
+import { StatCard } from '../components/StatCard'
+import { ArrowUpRight, BriefcaseBusiness, ChartNoAxesCombined, CircleDollarSign, Wallet } from 'lucide-react'
 import { nairobiDate } from '../features/activities/recurrence'
 
 type Widget = { id: string; visible: boolean }
@@ -215,10 +217,34 @@ export function OverviewPage() {
   const initials = displayName === 'Your profile' ? '—' : displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const headline = profile.data?.headline || 'Add a headline in My Profile'
 
-  return <div>
-    <div className="page-heading"><div><p className="eyebrow">Command centre</p><h1>Overview</h1></div>
-      <button className="secondary-button" onClick={() => setManageWidgets((value) => !value)}>{manageWidgets ? 'Done' : 'Manage widgets'}</button>
-    </div>
+  const currency = netWorth.data?.currency ?? 'KES'
+  const money = (value: number, code = currency) => new Intl.NumberFormat('en-KE', {
+    style: 'currency', currency: code, maximumFractionDigits: 0,
+  }).format(Number.isFinite(value) ? value : 0)
+  const today = new Intl.DateTimeFormat('en-KE', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi',
+  }).format(new Date())
+  const firstName = displayName === 'Your profile' ? 'there' : displayName.trim().split(/\s+/)[0]
+
+  return <div className="overview-page">
+    <section className="overview-hero">
+      <div className="overview-hero-copy">
+        <p className="eyebrow">Your personal command centre · {today}</p>
+        <h1>Good to see you, {firstName}.</h1>
+        <p>One clear view of your finances, ambitions and progress. Make today count.</p>
+      </div>
+      <div className="overview-hero-actions">
+        <Link to="/goals" className="primary-button overview-action"><ArrowUpRight size={16}/> Review goals</Link>
+        <button className="secondary-button overview-action" onClick={() => setManageWidgets((value) => !value)}>{manageWidgets ? 'Finish editing' : 'Customise view'}</button>
+      </div>
+      <div className="overview-hero-orbit" aria-hidden="true"><span/><span/><span/></div>
+    </section>
+    <section className="overview-metrics" aria-label="Key financial metrics">
+      <StatCard label="Net worth" value={netWorth.data ? money(Number(netWorth.data.net_worth)) : '—'} note={netWorth.data ? 'Assets less liabilities' : 'Add assets and liabilities'} icon={<Wallet size={16}/>}/>
+      <StatCard label="Income this month" value={income.data ? money(Number(income.data.received_base ?? income.data.earned_base)) : '—'} note="Received / earned income" icon={<CircleDollarSign size={16}/>}/>
+      <StatCard label="Investment portfolio" value={portfolio.data ? money(Number(portfolio.data.market_value), portfolio.data.currency) : '—'} note={portfolio.data ? `${portfolio.data.total_holdings} tracked holdings` : 'Add your first holding'} icon={<ChartNoAxesCombined size={16}/>}/>
+      <StatCard label="Forex realised P/L" value={trading.data ? money(Number(trading.data.net_pl), trading.data.currency) : '—'} note={trading.data ? `${trading.data.total_trades} closed trades` : 'Log a closed trade'} icon={<BriefcaseBusiness size={16}/>}/>
+    </section>
     {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
     {layout.isError && <p className="inline-error" role="alert">{layout.error.message}</p>}
     {(goals.isError || deadlines.isError || productivity.isError || netWorth.isError || income.isError || trading.isError || portfolio.isError || contributions.isError || softwareOverview.isError) && <p className="inline-error" role="alert">{goals.error?.message ?? deadlines.error?.message ?? productivity.error?.message ?? netWorth.error?.message ?? income.error?.message ?? trading.error?.message ?? portfolio.error?.message ?? contributions.error?.message ?? softwareOverview.error?.message}</p>}
@@ -227,6 +253,7 @@ export function OverviewPage() {
       {widgets.map((widget) => <label key={widget.id} className="widget-option"><input type="checkbox" checked={widget.visible} onChange={() => toggleWidget(widget.id)}/>{widgetTitles[widget.id]}</label>)}
       {saveLayout.isPending && <small className="field-hint">Saving layout…</small>}
     </section>}
+    <div className="overview-section-heading"><div><p className="eyebrow">Your workspace</p><h2>Life at a glance</h2></div><span>Drag widgets to arrange your view</span></div>
     <section className="dashboard-grid">
       {widgets.filter((widget) => widget.visible).map((widget) => (
         <div
