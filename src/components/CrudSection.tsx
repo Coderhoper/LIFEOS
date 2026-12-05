@@ -85,6 +85,9 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, table] })
+      if (table === 'trading_accounts') {
+        await queryClient.invalidateQueries({ queryKey: ['trading-account-balances', session?.user.id] })
+      }
       setEditing(null)
       setCreating(false)
       setValues({})
@@ -102,6 +105,9 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, table] })
+      if (table === 'trading_accounts') {
+        await queryClient.invalidateQueries({ queryKey: ['trading-account-balances', session?.user.id] })
+      }
       setPendingDelete(null)
     },
     onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Could not delete this record.'),
