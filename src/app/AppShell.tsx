@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Target, TrendingUp, UserRound, WalletCards, X } from 'lucide-react'
+import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Target, TrendingUp, UserRound, WalletCards, Receipt, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings } from '../hooks/useApplicationSettings'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -16,7 +16,7 @@ import { usePwaInstall } from '../pwa/PwaInstallContext'
 
 const items = [
   ['Overview','/overview',LayoutDashboard], ['My Profile','/profile',UserRound], ['Goals','/goals',Goal],
-  ['Income','/income',CircleDollarSign], ['Forex Trading','/forex',TrendingUp],
+  ['Income','/income',CircleDollarSign], ['Budget & Expenses','/budgeting',Receipt], ['Forex Trading','/forex',TrendingUp],
   ['Investments','/investments',WalletCards], ['Software Engineering','/software',GraduationCap],
   ['Projects','/projects',FolderKanban], ['Activities','/activities',Activity],
   ['Habits','/habits',Target], ['Calendar','/calendar',CalendarDays], ['Net Worth','/net-worth',BarChart3],
@@ -27,7 +27,7 @@ const items = [
 
 const navGroups = [
   { label: 'Workspace', paths: ['/overview', '/profile', '/calendar', '/activities', '/habits'] },
-  { label: 'Financial centre', paths: ['/income', '/forex', '/investments', '/net-worth', '/forecasting'] },
+  { label: 'Financial centre', paths: ['/income', '/budgeting', '/forex', '/investments', '/net-worth', '/forecasting'] },
   { label: 'Growth & execution', paths: ['/goals', '/software', '/projects'] },
   { label: 'Intelligence', paths: ['/analytics', '/ai-analyst', '/reports', '/documents'] },
   { label: 'Preferences', paths: ['/settings'] },
