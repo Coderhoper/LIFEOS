@@ -400,3 +400,166 @@ td { padding-top: 13px; padding-bottom: 13px; }
   .goals-page .stats-grid { gap: 9px; }
   .goals-page .goal-list-panel, .goals-page .goal-detail-panel { padding: 15px; }
 }
+
+
+/* Software engineering, reporting, identity and analyst workspaces */
+.software-page, .reports-page, .profile-page, .ai-analyst-page { min-width: 0; }
+.software-page .stage6-stat-grid,
+.reports-page .stage7-total-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin: 18px 0 22px;
+}
+.software-page .stage6-two-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, .9fr);
+  gap: 17px;
+  align-items: start;
+  margin: 18px 0;
+}
+.software-page .stage6-chart-panel,
+.software-page .stage6-form,
+.reports-page .stage7-panel,
+.reports-page .stage7-filter-panel,
+.ai-analyst-page .stage7-ai-sidebar,
+.ai-analyst-page .stage7-ai-chat {
+  min-width: 0;
+  border: 1px solid var(--lifeos-line);
+  border-radius: var(--lifeos-radius);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 97%, white 3%), var(--surface));
+  box-shadow: 0 12px 32px rgba(0,0,0,.075);
+}
+.software-page .stage6-chart { height: 285px; min-width: 0; }
+.software-page .stage6-form { margin: 17px 0; }
+.software-page .workspace-actions,
+.reports-page .stage7-export-actions,
+.ai-analyst-page .stage7-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.software-page .stage6-stat-grid .stat-card { min-width: 0; }
+.software-page .stage6-stat-grid .stat-card strong { overflow-wrap: anywhere; }
+.reports-page .stage7-filter-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  padding: 18px;
+  margin: 17px 0;
+}
+.reports-page .stage7-total {
+  min-width: 0;
+  padding: 17px 18px;
+  border: 1px solid var(--lifeos-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.reports-page .stage7-total strong {
+  display: block;
+  margin: 9px 0 5px;
+  font-size: clamp(20px, 2vw, 27px);
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.reports-page .stage7-chart { height: 300px; min-width: 0; margin: 14px 0; }
+.reports-page .stage7-export-actions { justify-content: flex-end; }
+.reports-page .table-scroll { max-width: 100%; overflow-x: auto; }
+.profile-page .page-heading { margin-bottom: 23px; }
+.profile-page .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  align-items: start;
+  margin: 18px 0;
+}
+.profile-page .profile-grid > div { min-width: 0; }
+.profile-page .profile-form-panel { margin-bottom: 18px; }
+.profile-page .profile-fields { gap: 14px; }
+.profile-page .avatar-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 16px;
+  border: 1px solid var(--lifeos-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+.profile-page .avatar-image { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.profile-page .profile-note { margin: 16px 0; line-height: 1.7; }
+.ai-analyst-page .stage7-ai-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .72fr) minmax(0, 1.8fr);
+  gap: 17px;
+  align-items: stretch;
+  margin: 18px 0;
+}
+.ai-analyst-page .stage7-ai-sidebar,
+.ai-analyst-page .stage7-ai-chat { min-width: 0; }
+.ai-analyst-page .stage7-conversation-list { display: grid; gap: 8px; max-height: 570px; overflow-y: auto; }
+.ai-analyst-page .stage7-conversation {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--lifeos-line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ai-analyst-page .stage7-conversation.active {
+  border-color: rgba(201,162,75,.42);
+  background: rgba(201,162,75,.075);
+}
+.ai-analyst-page .stage7-message-list {
+  display: grid;
+  gap: 13px;
+  min-height: 260px;
+  max-height: 620px;
+  overflow-y: auto;
+  padding: 5px 2px 15px;
+}
+.ai-analyst-page .stage7-message {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--lifeos-line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface) 91%, transparent);
+}
+.ai-analyst-page .stage7-message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.ai-analyst-page .stage7-chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.ai-analyst-page .stage7-chat-form textarea { min-height: 82px; resize: vertical; }
+.ai-analyst-page .stage7-ai-status { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.ai-analyst-page .stage7-review { padding: 15px 0; border-bottom: 1px solid var(--lifeos-line); }
+.ai-analyst-page .stage7-review p { line-height: 1.7; white-space: pre-wrap; }
+@media (max-width: 1050px) {
+  .software-page .stage6-stat-grid,
+  .reports-page .stage7-total-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reports-page .stage7-filter-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .software-page .stage6-two-column { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .profile-page .profile-grid { grid-template-columns: minmax(0, 1fr); }
+  .ai-analyst-page .stage7-ai-layout { grid-template-columns: minmax(0, 1fr); }
+  .ai-analyst-page .stage7-conversation-list { max-height: 260px; }
+  .ai-analyst-page .stage7-ai-status { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 560px) {
+  .software-page .stage6-stat-grid,
+  .reports-page .stage7-total-grid,
+  .reports-page .stage7-filter-panel { grid-template-columns: minmax(0, 1fr); }
+  .software-page .workspace-actions > button { flex: 1 1 145px; }
+  .reports-page .stage7-export-actions { justify-content: flex-start; }
+  .ai-analyst-page .stage7-chat-form { grid-template-columns: minmax(0, 1fr); }
+  .ai-analyst-page .stage7-chat-form button { width: 100%; }
+  .profile-page .avatar-editor { align-items: flex-start; }
+}
