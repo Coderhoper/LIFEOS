@@ -258,7 +258,7 @@ export function BudgetPage() {
     <div className="page-heading"><div><p className="eyebrow">Cash flow control</p><h1>Budget & Expenses</h1><p className="page-subtitle">Track every expense, set monthly limits, and see overspending before it compounds.</p></div></div>
     <section className="panel budget-toolbar">
       <label>Budget month<input type="month" value={month} onChange={(event) => { setMonth(event.target.value); resetExpenseForm() }} /></label>
-      <span className="field-hint">All amounts are recorded in your LIFEOS base currency ({baseCurrency}).</span>
+      <span className="field-hint">All amounts are recorded in your ATLAS base currency ({baseCurrency}).</span>
     </section>
 
     {(budgetQuery.isError || expensesQuery.isError || limitsQuery.isError) && <p className="inline-error" role="alert">{budgetQuery.error?.message ?? expensesQuery.error?.message ?? limitsQuery.error?.message}</p>}
