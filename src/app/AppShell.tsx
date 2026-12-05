@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Target, TrendingUp, UserRound, WalletCards, X } from 'lucide-react'
+import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Eye, EyeOff, Target, TrendingUp, UserRound, WalletCards, Receipt, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings } from '../hooks/useApplicationSettings'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -16,13 +16,20 @@ import { usePwaInstall } from '../pwa/PwaInstallContext'
 
 const items = [
   ['Overview','/overview',LayoutDashboard], ['My Profile','/profile',UserRound], ['Goals','/goals',Goal],
-  ['Income','/income',CircleDollarSign], ['Forex Trading','/forex',TrendingUp],
+  ['Income','/income',CircleDollarSign], ['Budget & Expenses','/budgeting',Receipt], ['Forex Trading','/forex',TrendingUp],
   ['Investments','/investments',WalletCards], ['Software Engineering','/software',GraduationCap],
   ['Projects','/projects',FolderKanban], ['Activities','/activities',Activity],
   ['Habits','/habits',Target], ['Calendar','/calendar',CalendarDays], ['Net Worth','/net-worth',BarChart3],
   ['Forecasting','/forecasting',Gauge], ['Analytics','/analytics',BarChart3],
   ['AI Analyst','/ai-analyst',Bot], ['Document Vault','/documents',FileText],
   ['Reports','/reports',BriefcaseBusiness], ['Settings','/settings',Settings],
+] as const
+
+const navGroups = [
+  { label: 'Personal & Life', description: 'Your profile and daily direction', paths: ['/profile', '/goals', '/activities', '/habits', '/calendar'] },
+  { label: 'Finance & Wealth', description: 'Cash flow, trading and assets', paths: ['/income', '/budgeting', '/forex', '/investments', '/net-worth', '/forecasting'] },
+  { label: 'Career & Enterprise', description: 'Skills, work and projects', paths: ['/software', '/projects'] },
+  { label: 'Insights & Records', description: 'Analysis, reports and settings', paths: ['/analytics', '/ai-analyst', '/reports', '/documents', '/settings'] },
 ] as const
 
 const mobileTabs = [
@@ -34,6 +41,7 @@ const mobileTabs = [
 
 export function AppShell() {
   const [collapsed,setCollapsed] = useState(false)
+  const [privacyHidden, setPrivacyHidden] = useState(() => { try { return localStorage.getItem('atlas-privacy-hidden') === 'true' } catch { return false } })
   const [moreOpenAtPath,setMoreOpenAtPath] = useState<string | null>(null)
   const [userMenuOpen,setUserMenuOpen] = useState(false)
   const [signOutError,setSignOutError] = useState('')
@@ -55,7 +63,7 @@ export function AppShell() {
   })
   const theme = settings.data?.theme ?? 'dark'
   const savedTheme = settings.data?.theme
-  const initials = session?.user.email?.slice(0, 2).toUpperCase() ?? 'LO'
+  const initials = session?.user.email?.slice(0, 2).toUpperCase() ?? 'AT'
 
   useEffect(() => {
     if (savedTheme) document.documentElement.classList.toggle('light', savedTheme === 'light')
@@ -81,7 +89,9 @@ export function AppShell() {
     },
   })
 
-  const pageTitle = items.find(([,path]) => path === location.pathname)?.[0] ?? 'LIFEOS'
+  useEffect(() => { document.documentElement.classList.toggle('privacy-hidden', privacyHidden); try { localStorage.setItem('atlas-privacy-hidden', String(privacyHidden)) } catch { /* privacy mode remains active for this session */ } }, [privacyHidden])
+
+  const pageTitle = items.find(([,path]) => path === location.pathname)?.[0] ?? 'ATLAS'
 
   async function handleSignOut() {
     try {
@@ -114,22 +124,39 @@ export function AppShell() {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${collapsed?'collapsed':''}`}>
-        <div className="brand"><div className="brand-mark">LO</div>{!collapsed&&<div><strong>LIFEOS</strong><span>Command centre</span></div>}</div>
+        <div className="brand"><div className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></div>{!collapsed&&<div><strong>ATLAS</strong><span>Personal command centre</span></div>}</div>
         <button className="collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={18}/></button>
         <nav className="nav-list" aria-label="Primary navigation">
-          {items.map(([label,path,Icon]) => (
-            <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
-              <Icon size={18}/>{!collapsed&&<span>{label}</span>}
+          <div className="nav-group">
+            {!collapsed && <p className="nav-group-label">Command centre</p>}
+            <NavLink to="/overview" end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed ? 'Overview' : undefined}>
+              <LayoutDashboard size={18}/>{!collapsed&&<span>Overview</span>}
             </NavLink>
-          ))}
+          </div>
+          {navGroups.map((group) => {
+            const active = (group.paths as readonly string[]).includes(location.pathname)
+            return (
+              <details className="nav-group nav-department" key={group.label} open={active}>
+                <summary className="nav-group-label nav-department-toggle" title={collapsed ? group.label : undefined}>
+                  <span>{collapsed ? group.label.slice(0, 1) : group.label}</span>{!collapsed&&<span className="nav-department-count">{group.paths.length}</span>}
+                </summary>
+                {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
+                  <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
+                    <Icon size={18}/>{!collapsed&&<span>{label}</span>}
+                  </NavLink>
+                ))}
+              </details>
+            )
+          })}
         </nav>
       </aside>
-      <main className="main-area">
+      <main className={`main-area page-${location.pathname.split("/")[1] || "overview"}`}>
         {!isOnline && <OfflineBanner/>}
         <header className="topbar">
           <div className="topbar-title">{pageTitle}</div>
           <GlobalSearch/>
           <div className="topbar-actions">
+            <button className="icon-button privacy-toggle" onClick={() => setPrivacyHidden((value) => !value)} aria-label={privacyHidden ? "Show financial values" : "Hide financial values"} aria-pressed={privacyHidden} title={privacyHidden ? "Show values" : "Hide values"}>{privacyHidden ? <Eye size={17}/> : <EyeOff size={17}/>}</button>
             <NotificationMenu/>
             <QuickAddMenu/>
             <ThemeToggle theme={theme} disabled={settings.isPending || updateTheme.isPending} onToggle={() => updateTheme.mutate()}/>
@@ -148,7 +175,7 @@ export function AppShell() {
         <div className="page-content">{seedError && <p className="inline-error" role="alert">{seedError}</p>}<Outlet/></div>
       </main>
       {canInstall && !isInstalled && !installDismissed && <section className="install-banner" role="status">
-        <div><strong>Install LIFEOS</strong><span>Open your workspace as an app.</span></div>
+        <div><strong>Install ATLAS</strong><span>Open your workspace as an app.</span></div>
         <button className="secondary-button compact" onClick={() => void handleInstall()}>Install</button>
         <button className="install-dismiss" aria-label="Dismiss install suggestion" onClick={dismissInstallBanner}><X size={18}/></button>
         {installError && <p className="inline-error" role="alert">{installError}</p>}
@@ -164,9 +191,21 @@ export function AppShell() {
       {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpenAtPath(null)}>
         <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={(event) => event.stopPropagation()}>
           <div className="mobile-more-heading"><h2 id="mobile-more-title">All sections</h2><button className="icon-button" onClick={() => setMoreOpenAtPath(null)} aria-label="Close navigation"><X size={18}/></button></div>
-          <nav className="mobile-more-list">{items.map(([label,path,Icon]) => <NavLink key={path} to={path} end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
-            <Icon size={19}/><span>{label}</span>
-          </NavLink>)}</nav>
+          <nav className="mobile-more-list">
+            <NavLink to="/overview" end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
+              <LayoutDashboard size={19}/><span>Overview</span>
+            </NavLink>
+            {navGroups.map((group) => (
+              <details className="mobile-department" key={group.label} open={(group.paths as readonly string[]).includes(location.pathname)}>
+                <summary>{group.label}<span>{group.paths.length}</span></summary>
+                {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
+                  <NavLink key={path} to={path} end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
+                    <Icon size={19}/><span>{label}</span>
+                  </NavLink>
+                ))}
+              </details>
+            ))}
+          </nav>
         </section>
       </div>}
       <SessionLock session={session} timeoutMinutes={settings.data?.session_timeout_minutes ?? 30}/>

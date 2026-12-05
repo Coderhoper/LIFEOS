@@ -173,7 +173,7 @@ export function AIAnalystPage() {
   }
 
   const ready = status?.state === 'ready'
-  return <div className="stage7-page">
+  return <div className="stage7-page ai-analyst-page">
     <div className="page-heading"><div><p className="eyebrow">Assistant</p><h1>AI Personal Analyst</h1><p className="page-subtitle">Answers use only your account-scoped, read-only LIFEOS views.</p></div></div>
     <section className={`panel stage7-ai-status ${status?.state === 'ready' ? 'is-ready' : ''}`} role="status">
       <div><strong>{statusQuery.isPending ? 'Checking AI configuration…' : statusText || 'AI analyst status unavailable'}</strong>

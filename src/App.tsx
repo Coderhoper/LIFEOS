@@ -14,6 +14,7 @@ const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage').then((module)
 const HabitsPage = lazy(() => import('./pages/HabitsPage').then((module) => ({ default: module.HabitsPage })))
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => ({ default: module.CalendarPage })))
 const IncomePage = lazy(() => import('./pages/IncomePage').then((module) => ({ default: module.IncomePage })))
+const BudgetPage = lazy(() => import('./pages/BudgetPage').then((module) => ({ default: module.BudgetPage })))
 const NetWorthPage = lazy(() => import('./pages/NetWorthPage').then((module) => ({ default: module.NetWorthPage })))
 const ForexPage = lazy(() => import('./pages/ForexPage').then((module) => ({ default: module.ForexPage })))
 const InvestmentsPage = lazy(() => import('./pages/InvestmentsPage').then((module) => ({ default: module.InvestmentsPage })))
@@ -28,7 +29,7 @@ const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({
 const CreditsPage = lazy(() => import('./pages/CreditsPage').then((module) => ({ default: module.CreditsPage })))
 
 const modules = [
-  ['goals','Goals'], ['income','Income'], ['forex','Forex Trading'],
+  ['goals','Goals'], ['income','Income'], ['budgeting','Budget & Expenses'], ['forex','Forex Trading'],
   ['investments','Investments'], ['software','Software Engineering'],
   ['projects','Projects'], ['activities','Activities'], ['habits','Habits'],
   ['calendar','Calendar'], ['net-worth','Net Worth'], ['forecasting','Forecasting'],
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/habits" element={<Suspense fallback={<PageLoader label="Loading habits" />}><HabitsPage /></Suspense>} />
           <Route path="/calendar" element={<Suspense fallback={<PageLoader label="Loading calendar" />}><CalendarPage /></Suspense>} />
           <Route path="/income" element={<Suspense fallback={<PageLoader label="Loading income" />}><IncomePage /></Suspense>} />
+          <Route path="/budgeting" element={<Suspense fallback={<PageLoader label="Loading budget and expenses" />}><BudgetPage /></Suspense>} />
           <Route path="/net-worth" element={<Suspense fallback={<PageLoader label="Loading net worth" />}><NetWorthPage /></Suspense>} />
           <Route path="/forex" element={<Suspense fallback={<PageLoader label="Loading forex trading" />}><ForexPage /></Suspense>} />
           <Route path="/investments" element={<Suspense fallback={<PageLoader label="Loading investments" />}><InvestmentsPage /></Suspense>} />
@@ -65,7 +67,7 @@ export default function App() {
           <Route path="/documents" element={<Suspense fallback={<PageLoader label="Loading documents" />}><DocumentsPage /></Suspense>} />
           <Route path="/settings" element={<Suspense fallback={<PageLoader label="Loading settings" />}><SettingsPage /></Suspense>} />
           {modules.filter(([path]) => ![
-            'goals','activities','habits','calendar','income','net-worth','forex','investments',
+            'goals','activities','habits','calendar','income','budgeting','net-worth','forex','investments',
             'software','projects','forecasting','analytics','ai-analyst','reports','documents',
           ].includes(path)).map(([path,title]) => (
             <Route key={path} path={`/${path}`} element={<Suspense fallback={<PageLoader label={`Loading ${title}`} />}><ComingSoonPage title={title} /></Suspense>} />

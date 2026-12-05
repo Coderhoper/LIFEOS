@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/**'
+      - 'supabase/functions/**'
       - '.github/workflows/supabase-migrations.yml'
   workflow_dispatch:
 
@@ -30,3 +31,9 @@ jobs:
           printf '%s' "$SUPABASE_DB_PASSWORD" | supabase link --project-ref "$SUPABASE_PROJECT_ID" --password-stdin
       - name: Apply pending migrations
         run: supabase db push --linked --include-all --yes
+      - name: Deploy Edge Functions
+        run: |
+          supabase functions deploy ai-analyst
+          supabase functions deploy delete-account
+          supabase functions deploy export-user-data
+          supabase functions deploy notifications-dispatch

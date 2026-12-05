@@ -85,6 +85,9 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, table] })
+      if (table === 'trading_accounts') {
+        await queryClient.invalidateQueries({ queryKey: ['trading-account-balances', session?.user.id] })
+      }
       setEditing(null)
       setCreating(false)
       setValues({})
@@ -102,6 +105,9 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['profile-records', session?.user.id, table] })
+      if (table === 'trading_accounts') {
+        await queryClient.invalidateQueries({ queryKey: ['trading-account-balances', session?.user.id] })
+      }
       setPendingDelete(null)
     },
     onError: (error) => setErrorMessage(error instanceof Error ? error.message : 'Could not delete this record.'),
@@ -162,6 +168,7 @@ export function CrudSection({ title, table, fields, requiredFields, offlineSensi
   return (
     <section className={`panel crud-section ${formOpen ? 'mobile-sheet-open' : ''}`}>
       <div className="panel-heading"><h2>{title}</h2><button className="secondary-button compact" onClick={startCreate}>Add</button></div>
+      <p className="field-hint">Use <strong>Edit</strong> on any record to change its details, then save your changes.</p>
       {records.isPending && <div className="skeleton-list"><span /><span /></div>}
       {records.isError && <p className="inline-error" role="alert">{records.error.message}</p>}
       {records.data?.length === 0 && !formOpen && <EmptyState title={`No ${title.toLowerCase()} records`} action={`Add ${title.toLowerCase()}`} onAction={startCreate} />}

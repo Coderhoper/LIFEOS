@@ -64,5 +64,5 @@ function AnimatedValue({ value, presentation }: { value: ReactNode; presentation
 
 export function StatCard({ label, value, note, icon }: { label: string; value: ReactNode; note?: string; icon?: ReactNode }) {
   const presentation = useMemo(() => parseNumericValue(value), [value])
-  return <section className="stat-card"><div className="stat-label">{label}{icon}</div><strong>{presentation ? <AnimatedValue value={value} presentation={presentation} /> : value}</strong>{note && <span>{note}</span>}</section>
+  return <section className="stat-card"><div className="stat-label">{label}{icon}</div><strong className="stat-value">{presentation ? <AnimatedValue value={value} presentation={presentation} /> : value}</strong>{note && <span>{note}</span>}</section>
 }

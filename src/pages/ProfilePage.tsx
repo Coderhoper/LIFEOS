@@ -43,7 +43,7 @@ export function ProfilePage() {
   })
 
   return (
-    <div>
+    <div className="profile-page">
       <div className="page-heading"><div><p className="eyebrow">Identity</p><h1>My Profile</h1><p className="page-subtitle">Your personal records, kept private to your account.</p></div></div>
       {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
       {profile.isPending && <div className="panel skeleton-list"><span /><span /></div>}
@@ -89,6 +89,7 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
   const queryClient = useQueryClient()
   const [values, setValues] = useState(() => profileToValues(profile))
   const [signedAvatar, setSignedAvatar] = useState('')
+  const [avatarBusy, setAvatarBusy] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
 
@@ -155,51 +156,69 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
     }
   }
 
-  async function uploadAvatar(file: File) {
-    if (!supabase || !userId) return
-    setErrorMessage('')
-    setSuccessMessage('')
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setErrorMessage('Choose a JPG, PNG, or WebP image up to 5 MB.')
-      return
-    }
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-    const path = `${userId}/${crypto.randomUUID()}.${extension}`
-    const previousPath = profile.avatar_path
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: false })
-    if (uploadError) {
-      setErrorMessage(`Avatar upload failed: ${uploadError.message}`)
-      return
-    }
-    try {
-      await saveProfile.mutateAsync({ avatar_path: path })
-      const { data, error } = await supabase.storage.from('avatars').createSignedUrl(path, 60)
-      if (error) throw error
-      setSignedAvatar(data.signedUrl)
-      if (previousPath) {
-        const { error: removeError } = await supabase.storage.from('avatars').remove([previousPath])
-        if (removeError) setErrorMessage(`Avatar updated, but the previous file could not be removed: ${removeError.message}`)
-      }
-    } catch (error) {
-      const { error: cleanupError } = await supabase.storage.from('avatars').remove([path])
-      setErrorMessage(`${error instanceof Error ? error.message : 'Avatar profile could not be saved.'}${cleanupError ? ` Avatar cleanup failed: ${cleanupError.message}` : ''}`)
-    }
+  async function persistAvatarPath(path: string | null) {
+    if (!supabase || !userId) throw new Error('You must be signed in.')
+    // Do not upsert here: an avatar-only upsert attempts an INSERT first and
+    // violates profiles.full_legal_name NOT NULL before ON CONFLICT can update.
+    const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('user_id', userId)
+    if (error) throw error
+    await queryClient.invalidateQueries({ queryKey: ['profile', userId] })
   }
 
+  async function uploadAvatar(file: File) {
+    if (!supabase || !userId || avatarBusy) return
+    setAvatarBusy(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+    try {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error('Choose a JPG, PNG, or WebP image up to 5 MB.')
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = userId + '/' + crypto.randomUUID() + '.' + extension
+      const previousPath = profile.avatar_path
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: false })
+      if (uploadError) throw new Error('Avatar upload failed: ' + uploadError.message)
+
+      try {
+        await persistAvatarPath(path)
+      } catch (error) {
+        const { error: cleanupError } = await supabase.storage.from('avatars').remove([path])
+        throw new Error((error instanceof Error ? error.message : 'Avatar profile could not be saved.') + (cleanupError ? ' Avatar cleanup failed: ' + cleanupError.message : ''))
+      }
+
+      const { data, error } = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
+      if (error) {
+        setErrorMessage('Avatar was uploaded and saved, but its preview link could not be created: ' + error.message)
+      } else {
+        setSignedAvatar(data.signedUrl)
+        setSuccessMessage('Profile photo uploaded.')
+      }
+      if (previousPath) {
+        const { error: removeError } = await supabase.storage.from('avatars').remove([previousPath])
+        if (removeError) setErrorMessage('Avatar updated, but the previous file could not be removed: ' + removeError.message)
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Avatar upload failed.')
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
   async function removeAvatar() {
-    if (!supabase || !profile.avatar_path) return
+    if (!supabase || !profile.avatar_path || avatarBusy) return
+    setAvatarBusy(true)
     setErrorMessage('')
     const path = profile.avatar_path
     try {
-      await saveProfile.mutateAsync({ avatar_path: null })
+      await persistAvatarPath(null)
       const { error } = await supabase.storage.from('avatars').remove([path])
       if (error) throw error
       setSignedAvatar('')
+      setSuccessMessage('Profile photo removed.')
     } catch (error) {
-      setErrorMessage(`Avatar removal failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      setErrorMessage('Avatar removal failed: ' + (error instanceof Error ? error.message : 'Unknown error'))
+    } finally {
+      setAvatarBusy(false)
     }
   }
-
   function changeValue(key: keyof ProfileValues, value: string) {
     setValues((current) => ({ ...current, [key]: value }))
     setSuccessMessage('')
@@ -209,9 +228,9 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
         <div className="panel-heading"><h2>Personal information</h2></div>
         <div className="avatar-editor">
           {signedAvatar ? <img className="avatar-image" src={signedAvatar} alt="Your profile avatar" /> : <div className="avatar large">{profile.full_legal_name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>}
-          <label className="secondary-button upload-button">Choose avatar<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file); event.currentTarget.value = '' }} /></label>
-          <label className="secondary-button upload-button">Take photo<input type="file" accept="image/*" capture="user" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file); event.currentTarget.value = '' }} /></label>
-          {profile.avatar_path && <button className="danger-link" onClick={() => void removeAvatar()}>Remove avatar</button>}
+          <label className="secondary-button upload-button">{avatarBusy ? "Uploading…" : "Choose avatar"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file); event.currentTarget.value = '' }} /></label>
+          <label className="secondary-button upload-button">Take photo<input type="file" accept="image/*" capture="user" disabled={avatarBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAvatar(file); event.currentTarget.value = '' }} /></label>
+          {profile.avatar_path && <button className="danger-link" disabled={avatarBusy} onClick={() => void removeAvatar()}>Remove avatar</button>}
           <span className="field-hint">Private image, signed access expires after 60 seconds.</span>
         </div>
         <form className="form-grid profile-fields" onSubmit={(event) => void submitProfile(event)}>

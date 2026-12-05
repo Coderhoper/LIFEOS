@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CrudSection, type FieldConfig } from '../components/CrudSection'
 import { AttachmentButton } from '../components/AttachmentPanel'
 import { EmptyState } from '../components/EmptyState'
@@ -37,9 +37,10 @@ type Valuation = { id: string; investment_account_id: string; investment_asset_i
 type Contribution = { id: string; source: ContributionSource; contribution_date: string; amount: number; currency: Currency; amount_usd: number; status: string; investment_tx_id: string }
 type MonthlyContribution = { month: string; source: ContributionSource; amount_usd: number; contribution_count: number }
 type ContributionTarget = { id: string; name: string; target_amount: number; currency: Currency; start_date: string; deadline: string; is_active: boolean }
+type InvestmentAllocationPlan = { id: string; plan_group_id: string; asset_class: string; amount: number; currency: Currency; plan_date: string; status: string; notes: string | null }
 
 const currencies: Currency[] = ['KES', 'USD', 'EUR', 'GBP']
-const assetClasses = ['nse_equity', 'intl_equity', 'etf', 'money_market', 't_bill', 't_bond', 'reit', 'gold', 'commodity', 'crypto', 'custom']
+const assetClasses = ['nse_equity', 'intl_equity', 'etf', 'money_market', 't_bill', 't_bond', 'reit', 'real_estate', 'gold', 'commodity', 'currency', 'intellectual_capital', 'crypto', 'custom']
 const transactionTypes: TransactionType[] = ['buy', 'sell', 'deposit', 'withdrawal', 'dividend', 'interest', 'distribution', 'fee', 'tax', 'other']
 const contributionSources: ContributionSource[] = ['salary', 'forex_withdrawal', 'software_income', 'freelancing', 'business', 'other']
 
@@ -111,6 +112,11 @@ export function InvestmentsPage() {
   const [contributionError, setContributionError] = useState('')
   const [reversalReason, setReversalReason] = useState<Record<string, string>>({})
   const [allocationError, setAllocationError] = useState('')
+  const [quickPlanOpen, setQuickPlanOpen] = useState(false)
+  const [quickPlanAmount, setQuickPlanAmount] = useState('')
+  const [quickPlanCurrency, setQuickPlanCurrency] = useState<Currency>('KES')
+  const [quickPlanClasses, setQuickPlanClasses] = useState<string[]>(['money_market'])
+  const [quickPlanError, setQuickPlanError] = useState('')
   const [transferError, setTransferError] = useState('')
   const [transferFromId, setTransferFromId] = useState('')
   const [transferToId, setTransferToId] = useState('')
@@ -138,6 +144,14 @@ export function InvestmentsPage() {
     const { data, error } = await supabase.from('investment_assets').select('id,name,symbol,asset_class,currency,is_active').order('name')
     if (error) throw error
     return data ?? []
+  })
+  const allocationPlansQuery = useInvestmentQuery<InvestmentAllocationPlan[]>('investment-allocation-plans', session?.user.id, async () => {
+    if (!supabase) throw new Error('Supabase is not configured.')
+    const { data, error } = await supabase.from('investment_allocation_plans')
+      .select('id,plan_group_id,asset_class,amount,currency,plan_date,status,notes')
+      .order('plan_date', { ascending: false }).limit(100)
+    if (error) throw error
+    return (data ?? []) as InvestmentAllocationPlan[]
   })
   const transactionsQuery = useInvestmentQuery<InvestmentTransaction[]>('investment-transactions', session?.user.id, async () => {
     if (!supabase) throw new Error('Supabase is not configured.')
@@ -245,7 +259,7 @@ export function InvestmentsPage() {
   const refresh = async () => {
     if (!session) return
     await Promise.all([
-      'investment-providers', 'investment-accounts', 'investment-assets', 'investment-transactions',
+      'investment-providers', 'investment-accounts', 'investment-assets', 'investment-allocation-plans', 'investment-transactions',
       'investment-positions', 'portfolio-summary', 'allocation-actual-target', 'provider-allocation',
       'currency-exposure', 'investment-valuations', 'investment-contributions', 'contribution-monthly',
       'contribution-target', 'investment-income-sources',
@@ -369,6 +383,39 @@ export function InvestmentsPage() {
     onSuccess: async () => { setAllocationError(''); await refresh() },
     onError: (error) => setAllocationError(error instanceof Error ? error.message : 'Allocation targets could not be saved.'),
   })
+  const saveQuickAllocationPlan = useMutation({
+    mutationFn: async () => {
+      if (!supabase || !session) throw new Error('You must be signed in.')
+      if (!isOnline) throw new Error('Connect to the internet to save an allocation plan.')
+      const total = Number(quickPlanAmount)
+      if (!Number.isFinite(total) || total <= 0) throw new Error('Enter an allocation amount greater than zero.')
+      if (!quickPlanClasses.length) throw new Error('Select at least one asset class.')
+      const groupId = crypto.randomUUID()
+      const share = Number((total / quickPlanClasses.length).toFixed(4))
+      const rows = quickPlanClasses.map((assetClass, index) => ({
+        user_id: session.user.id,
+        plan_group_id: groupId,
+        asset_class: assetClass,
+        amount: index === quickPlanClasses.length - 1
+          ? Number((total - share * (quickPlanClasses.length - 1)).toFixed(4))
+          : share,
+        currency: quickPlanCurrency,
+        plan_date: todayNairobi(),
+        status: 'planned',
+        notes: 'Created from Quick Allocation. This is a plan only; record the actual buy transaction when the investment is executed.',
+      }))
+      const { error } = await supabase.from('investment_allocation_plans').insert(rows)
+      if (error) throw error
+    },
+    onSuccess: async () => {
+      setQuickPlanError('')
+      setQuickPlanAmount('')
+      setQuickPlanOpen(false)
+      await refresh()
+    },
+    onError: (error) => setQuickPlanError(error instanceof Error ? error.message : 'Allocation plan could not be saved.'),
+  })
+
   const transferAccounts = useMutation({
     mutationFn: async () => {
       if (!supabase) throw new Error('Supabase is not configured.')
@@ -400,7 +447,7 @@ export function InvestmentsPage() {
     onError: (error) => setTransferError(error instanceof Error ? error.message : 'Investment transfer could not be recorded.'),
   })
 
-  const errors = [providersQuery, accountsQuery, assetsQuery, transactionsQuery, positionsQuery, portfolioQuery,
+  const errors = [providersQuery, accountsQuery, assetsQuery, allocationPlansQuery, transactionsQuery, positionsQuery, portfolioQuery,
     allocationQuery, providerAllocationQuery, currencyExposureQuery, valuationsQuery, contributionsQuery,
     monthlyContributionsQuery, contributionTargetQuery, incomeQuery, marketDataQuery].find((item) => item.isError)
   const providerFields: FieldConfig[] = [
@@ -452,7 +499,7 @@ export function InvestmentsPage() {
     saveAllocations.mutate(allocations)
   }
 
-  return <div>
+  return <div className="investments-page">
     <div className="page-heading"><div><p className="eyebrow">Portfolio</p><h1>Investments</h1><p className="page-subtitle">Manual transactions and valuations only. No prices or holdings are fabricated.</p></div></div>
     <div className="integration-note"><strong>Market data:</strong> {marketDataQuery.data?.[0]?.status === 'configured' ? 'Configured' : 'Not configured'} · prices and valuations are manual.</div>
     {!isOnline && <p className="inline-error" role="status">You're offline – changes to investment records need a connection.</p>}
@@ -491,10 +538,10 @@ export function InvestmentsPage() {
       <section className="panel stage3-panel">
         <div className="panel-heading"><h2>Contribution history by month</h2></div>
         {!contributionMonths.length ? <EmptyState title="No monthly contribution history yet" /> :
-          <div className="stage3-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={contributionMonths}>
+          <div className="stage3-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={contributionMonths}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="month" stroke="var(--muted)" /><YAxis stroke="var(--muted)" />
-            <Tooltip formatter={(value) => money(Number(value), 'USD')} /><Bar dataKey="amount_usd" name="Contributions USD" fill="var(--gold)" />
-          </BarChart></ResponsiveContainer></div>}
+            <Tooltip formatter={(value) => money(Number(value), 'USD')} /><Line type="monotone" dataKey="amount_usd" name="Contributions USD" stroke="var(--gold)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+          </LineChart></ResponsiveContainer></div>}
         {!!sourceTotals.length && <div className="record-meta">{sourceTotals.map((item) => <span key={item.source}>{item.source}: {money(item.amount_usd, 'USD')}</span>)}</div>}
       </section>
     </section>
@@ -527,6 +574,34 @@ export function InvestmentsPage() {
           <div className="form-actions span-two"><button className="primary-button" disabled={!isOnline || addValuation.isPending || !positions.length}>{addValuation.isPending ? 'Saving…' : 'Save valuation'}</button></div>
         </form>
       </section>
+    </section>
+
+    <section className="panel stage3-panel quick-allocation-panel">
+      <div className="panel-heading">
+        <div><h2>Quick investment allocation</h2><p className="field-hint">Choose an amount and the asset classes you want to allocate it across.</p></div>
+        <button type="button" className="secondary-button compact" aria-expanded={quickPlanOpen} onClick={() => setQuickPlanOpen((value) => !value)}>{quickPlanOpen ? 'Close allocator' : 'Plan an investment'}</button>
+      </div>
+      {quickPlanOpen && <form className="form-grid" onSubmit={(event) => { event.preventDefault(); setQuickPlanError(''); saveQuickAllocationPlan.mutate() }}>
+        <label>Amount to allocate<input type="number" min="0.01" step="0.01" value={quickPlanAmount} onChange={(event) => setQuickPlanAmount(event.target.value)} required /></label>
+        <label>Currency<select value={quickPlanCurrency} onChange={(event) => setQuickPlanCurrency(event.target.value as Currency)}>{currencies.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <div className="quick-allocation-choices span-two">
+          <strong>Choose asset classes</strong>
+          <p className="field-hint">The amount is split equally between selected classes. You can adjust target percentages separately below.</p>
+          <div className="quick-allocation-grid">
+            {assetClasses.filter((item) => item !== 'crypto' && item !== 'custom').map((assetClass) => <label className="checkbox-field" key={assetClass}>
+              <input type="checkbox" checked={quickPlanClasses.includes(assetClass)} onChange={(event) => setQuickPlanClasses((current) => event.target.checked ? [...current, assetClass] : current.filter((item) => item !== assetClass))} />
+              <span>{assetClass.replaceAll('_', ' ')}</span>
+            </label>)}
+          </div>
+          {quickPlanAmount && quickPlanClasses.length > 0 && <p className="field-hint">Estimated allocation: {money(Number(quickPlanAmount) / quickPlanClasses.length, quickPlanCurrency)} per asset class across {quickPlanClasses.length} selections.</p>}
+        </div>
+        {quickPlanError && <p className="inline-error span-two" role="alert">{quickPlanError}</p>}
+        <div className="form-actions span-two"><button className="primary-button" disabled={!isOnline || saveQuickAllocationPlan.isPending}>{saveQuickAllocationPlan.isPending ? 'Saving…' : 'Save allocation plan'}</button></div>
+      </form>}
+      <p className="field-hint">Plans are kept separate from executed investments. Saving here does not create a trade, increase invested principal, or count as a contribution. Record the actual transaction after you invest.</p>
+      {!!allocationPlansQuery.data?.length && <div className="table-scroll"><table className="data-table"><thead><tr><th>Plan date</th><th>Asset class</th><th>Allocated</th><th>Status</th></tr></thead><tbody>
+        {allocationPlansQuery.data.map((plan) => <tr key={plan.id}><td>{plan.plan_date}</td><td>{plan.asset_class.replaceAll('_', ' ')}</td><td>{money(Number(plan.amount), plan.currency)}</td><td>{plan.status}</td></tr>)}
+      </tbody></table></div>}
     </section>
 
     <section className="stage3-two-column">
@@ -625,6 +700,7 @@ export function InvestmentsPage() {
     </section>
 
     <section className="panel stage3-panel"><div className="panel-heading"><h2>Investment transaction history</h2></div>
+      <p className="field-hint">To correct a posted financial transaction, reverse it with a reason and record the corrected transaction. This preserves the audit trail and contribution history.</p>
       {!transactions.length ? <EmptyState title="No investment transactions yet" action="Record a buy, deposit, dividend, or other transaction." /> :
         <div className="record-list">{transactions.map((transaction) => {
           const transactionAccount = accounts.find((item) => item.id === transaction.investment_account_id)

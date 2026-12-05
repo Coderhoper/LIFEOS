@@ -359,7 +359,7 @@ export function SoftwarePage() {
   const isPending = recordsQuery.isPending || skillsQuery.isPending || projectsQuery.isPending
   const queryError = recordsQuery.error ?? skillsQuery.error ?? projectsQuery.error ?? goalsQuery.error ?? hoursQuery.error ?? tasksQuery.error
 
-  return <div>
+  return <div className="software-page">
     <div className="page-heading">
       <div><p className="eyebrow">Software engineering</p><h1>Learning roadmap</h1><p className="page-subtitle">Plan topics, log real sessions, and update your own skill progress.</p></div>
       <div className="workspace-actions">

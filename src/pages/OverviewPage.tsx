@@ -4,13 +4,31 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../integrations/supabase/client'
 import { useAuth } from '../auth/AuthContext'
 import { EmptyState } from '../components/EmptyState'
+import { StatCard } from '../components/StatCard'
+import { ArrowUpRight, BriefcaseBusiness, ChartNoAxesCombined, CircleDollarSign, Wallet } from 'lucide-react'
 import { nairobiDate } from '../features/activities/recurrence'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Widget = { id: string; visible: boolean }
 type ProfileSummary = { full_legal_name: string; headline: string | null }
 type NetWorthSummary = { currency: string; total_assets: number; total_liabilities: number; net_worth: number }
 type IncomeSummary = { month: string; earned_base: number; received_base: number }
 type PortfolioSummary = { currency: string; market_value: number; contributions_usd: number; total_return: number; total_holdings: number; valued_holdings: number }
+
+type TrendRow = { month: string; currency: string; amount: number }
+function currencyTrend(rows: TrendRow[]) {
+  const currencies = [...new Set(rows.map((row) => row.currency).filter(Boolean))].sort()
+  const grouped = new Map<string, Record<string, string | number>>()
+  for (const row of rows) {
+    const month = String(row.month).slice(0, 7)
+    if (!month) continue
+    const point = grouped.get(month) ?? { month }
+    point[row.currency] = Number(point[row.currency] ?? 0) + Number(row.amount ?? 0)
+    grouped.set(month, point)
+  }
+  return { currencies, points: [...grouped.values()].sort((a, b) => String(a.month).localeCompare(String(b.month))) }
+}
+const trendColors = ['#34d399', '#d6b86a', '#7dd3fc', '#a78bfa', '#fb923c']
 const defaultWidgets: Widget[] = [
   { id: 'personal', visible: true }, { id: 'goals', visible: true }, { id: 'productivity', visible: true }, { id: 'deadlines', visible: true },
   { id: 'finance', visible: true }, { id: 'portfolio', visible: true }, { id: 'trading', visible: true }, { id: 'software', visible: true },
@@ -138,6 +156,45 @@ export function OverviewPage() {
       return data
     },
   })
+
+  const chartRangeStart = (() => {
+    const start = new Date()
+    start.setUTCMonth(start.getUTCMonth() - 5, 1)
+    return start.toISOString().slice(0, 10)
+  })()
+  const incomeTrend = useQuery({
+    queryKey: ['dashboard-income-trend', session?.user.id, chartRangeStart],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_ai_income_monthly')
+        .select('month,amount,currency').gte('month', chartRangeStart).order('month')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ month: String(row.month), currency: String(row.currency), amount: Number(row.amount ?? 0) }))
+    },
+  })
+  const forexTrend = useQuery({
+    queryKey: ['dashboard-forex-trend', session?.user.id, chartRangeStart],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_ai_forex_monthly')
+        .select('month,net_pl,currency').gte('month', chartRangeStart).order('month')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ month: String(row.month), currency: String(row.currency), amount: Number(row.net_pl ?? 0) }))
+    },
+  })
+  const contributionTrend = useQuery({
+    queryKey: ['dashboard-contribution-trend', session?.user.id, chartRangeStart],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_ai_contributions')
+        .select('month,amount_usd').gte('month', chartRangeStart).order('month')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ month: String(row.month).slice(0, 7), amount: Number(row.amount_usd ?? 0) }))
+    },
+  })
   const softwareOverview = useQuery({
     queryKey: ['software-overview', session?.user.id],
     enabled: Boolean(supabase && session),
@@ -215,10 +272,34 @@ export function OverviewPage() {
   const initials = displayName === 'Your profile' ? '—' : displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const headline = profile.data?.headline || 'Add a headline in My Profile'
 
-  return <div>
-    <div className="page-heading"><div><p className="eyebrow">Command centre</p><h1>Overview</h1></div>
-      <button className="secondary-button" onClick={() => setManageWidgets((value) => !value)}>{manageWidgets ? 'Done' : 'Manage widgets'}</button>
-    </div>
+  const currency = netWorth.data?.currency ?? 'KES'
+  const money = (value: number, code = currency) => new Intl.NumberFormat('en-KE', {
+    style: 'currency', currency: code, maximumFractionDigits: 0,
+  }).format(Number.isFinite(value) ? value : 0)
+  const today = new Intl.DateTimeFormat('en-KE', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi',
+  }).format(new Date())
+  const firstName = displayName === 'Your profile' ? 'there' : displayName.trim().split(/\s+/)[0]
+
+  return <div className="overview-page">
+    <section className="overview-hero">
+      <div className="overview-hero-copy">
+        <p className="eyebrow">Your personal command centre · {today}</p>
+        <h1>Good to see you, {firstName}.</h1>
+        <p>One clear view of your finances, ambitions and progress. Make today count.</p>
+      </div>
+      <div className="overview-hero-actions">
+        <Link to="/goals" className="primary-button overview-action"><ArrowUpRight size={16}/> Review goals</Link>
+        <button className="secondary-button overview-action" onClick={() => setManageWidgets((value) => !value)}>{manageWidgets ? 'Finish editing' : 'Customise view'}</button>
+      </div>
+      <div className="overview-hero-orbit" aria-hidden="true"><span/><span/><span/></div>
+    </section>
+    <section className="overview-metrics" aria-label="Key financial metrics">
+      <StatCard label="Net worth" value={netWorth.data ? money(Number(netWorth.data.net_worth)) : '—'} note={netWorth.data ? 'Assets less liabilities' : 'Add assets and liabilities'} icon={<Wallet size={16}/>}/>
+      <StatCard label="Income this month" value={income.data ? money(Number(income.data.received_base ?? income.data.earned_base)) : '—'} note="Received / earned income" icon={<CircleDollarSign size={16}/>}/>
+      <StatCard label="Investment portfolio" value={portfolio.data ? money(Number(portfolio.data.market_value), portfolio.data.currency) : '—'} note={portfolio.data ? `${portfolio.data.total_holdings} tracked holdings` : 'Add your first holding'} icon={<ChartNoAxesCombined size={16}/>}/>
+      <StatCard label="Forex realised P/L" value={trading.data ? money(Number(trading.data.net_pl), trading.data.currency) : '—'} note={trading.data ? `${trading.data.total_trades} closed trades` : 'Log a closed trade'} icon={<BriefcaseBusiness size={16}/>}/>
+    </section>
     {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
     {layout.isError && <p className="inline-error" role="alert">{layout.error.message}</p>}
     {(goals.isError || deadlines.isError || productivity.isError || netWorth.isError || income.isError || trading.isError || portfolio.isError || contributions.isError || softwareOverview.isError) && <p className="inline-error" role="alert">{goals.error?.message ?? deadlines.error?.message ?? productivity.error?.message ?? netWorth.error?.message ?? income.error?.message ?? trading.error?.message ?? portfolio.error?.message ?? contributions.error?.message ?? softwareOverview.error?.message}</p>}
@@ -227,6 +308,44 @@ export function OverviewPage() {
       {widgets.map((widget) => <label key={widget.id} className="widget-option"><input type="checkbox" checked={widget.visible} onChange={() => toggleWidget(widget.id)}/>{widgetTitles[widget.id]}</label>)}
       {saveLayout.isPending && <small className="field-hint">Saving layout…</small>}
     </section>}
+
+    <section className="overview-analytics" aria-label="Financial performance charts">
+      <div className="overview-section-heading"><div><p className="eyebrow">Your numbers, visualised</p><h2>Financial performance</h2></div><Link to="/analytics" className="text-link">Open Analytics Centre</Link></div>
+      <div className="overview-chart-grid">
+        <section className="panel chart-card overview-chart-card">
+          <div className="panel-heading"><div><h2>Income trend</h2><p className="field-hint">Monthly recorded income · grouped by currency</p></div></div>
+          {incomeTrend.isError ? <p className="inline-error">{incomeTrend.error.message}</p> :
+            incomeTrend.isPending ? <p className="field-hint">Loading income trend…</p> :
+            !incomeTrend.data?.length ? <EmptyState title="No income trend yet" action="Record income to populate this chart." /> :
+            <div className="overview-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={currencyTrend(incomeTrend.data).points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+               
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }}/>
+              {currencyTrend(incomeTrend.data).currencies.map((currency,index)=><Line key={currency} type="monotone" dataKey={currency} name={currency} stroke={trendColors[index % trendColors.length]} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>)}
+            </LineChart></ResponsiveContainer></div>}
+        </section>
+        <section className="panel chart-card overview-chart-card">
+          <div className="panel-heading"><div><h2>Forex performance</h2><p className="field-hint">Monthly realised P/L · grouped by currency</p></div></div>
+          {forexTrend.isError ? <p className="inline-error">{forexTrend.error.message}</p> :
+            forexTrend.isPending ? <p className="field-hint">Loading Forex performance…</p> :
+            !forexTrend.data?.length ? <EmptyState title="No Forex performance yet" action="Log closed trades to populate this chart." /> :
+            <div className="overview-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={currencyTrend(forexTrend.data).points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }}/>
+              {currencyTrend(forexTrend.data).currencies.map((currency,index)=><Line key={currency} type="monotone" dataKey={currency} name={currency} stroke={trendColors[index % trendColors.length]} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>)}
+            </LineChart></ResponsiveContainer></div>}
+        </section>
+        <section className="panel chart-card overview-chart-card overview-chart-wide">
+          <div className="panel-heading"><div><h2>Investment contributions</h2><p className="field-hint">Confirmed contributions by month · USD</p></div></div>
+          {contributionTrend.isError ? <p className="inline-error">{contributionTrend.error.message}</p> :
+            contributionTrend.isPending ? <p className="field-hint">Loading contribution history…</p> :
+            !contributionTrend.data?.length ? <EmptyState title="No contributions recorded yet" action="Record a confirmed investment contribution to begin tracking." /> :
+            <div className="overview-chart overview-chart-contributions"><ResponsiveContainer width="100%" height="100%"><LineChart data={contributionTrend.data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }} formatter={(value) => [`${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})}`, "Contributions"]}/>
+              <Line type="monotone" dataKey="amount" name="Contributions" stroke="var(--chart-green)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }}/>
+            </LineChart></ResponsiveContainer></div>}
+        </section>
+      </div>
+    </section>
+    <div className="overview-section-heading"><div><p className="eyebrow">Your workspace</p><h2>Life at a glance</h2></div><span>Drag widgets to arrange your view</span></div>
     <section className="dashboard-grid">
       {widgets.filter((widget) => widget.visible).map((widget) => (
         <div

@@ -272,7 +272,7 @@ export function NetWorthPage() {
     addValuation.mutate()
   }
 
-  return <div>
+  return <div className="net-worth-page">
     <div className="page-heading">
       <div><p className="eyebrow">Money</p><h1>Net Worth</h1><p className="page-subtitle">A current view using the latest asset and liability valuations.</p></div>
       <button className="primary-button" disabled={!isOnline || saveSnapshot.isPending} onClick={() => saveSnapshot.mutate()}>{saveSnapshot.isPending ? 'Saving…' : 'Take snapshot'}</button>
