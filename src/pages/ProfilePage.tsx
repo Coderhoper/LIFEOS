@@ -43,7 +43,7 @@ export function ProfilePage() {
   })
 
   return (
-    <div>
+    <div className="profile-page">
       <div className="page-heading"><div><p className="eyebrow">Identity</p><h1>My Profile</h1><p className="page-subtitle">Your personal records, kept private to your account.</p></div></div>
       {profile.isError && <p className="inline-error" role="alert">{profile.error.message}</p>}
       {profile.isPending && <div className="panel skeleton-list"><span /><span /></div>}
