@@ -176,7 +176,7 @@ export function LandingPage() {
             <div className="landing-intro-copy">
               <p>LIFEOS is a private personal operating system for managing life, wealth and performance in one place. Bring your plans and records together, then see how they connect over time. You decide what to add and what matters. LIFEOS does not provide financial advice or execute trades.</p>
               <div className="landing-domain-list" aria-label="Areas LIFEOS brings together">
-                {['Profile', 'Goals', 'Income', 'Forex journal', 'Investments', 'Software projects', 'Habits', 'Net worth', 'Forecasting · planned', 'Documents · planned'].map((item) => <span key={item}>{item}</span>)}
+                {['Profile', 'Goals', 'Income', 'Forex journal', 'Investments', 'Software projects', 'Habits', 'Net worth', 'Forecasting · planned', 'Private document vault'].map((item) => <span key={item}>{item}</span>)}
               </div>
             </div>
           </div>
