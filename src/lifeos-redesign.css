@@ -563,3 +563,178 @@ td { padding-top: 13px; padding-bottom: 13px; }
   .ai-analyst-page .stage7-chat-form button { width: 100%; }
   .profile-page .avatar-editor { align-items: flex-start; }
 }
+
+
+/* LIFEOS Emerald Wealth identity — primary emerald, midnight surfaces, restrained champagne detail. */
+:root {
+  --lifeos-ink: #080f0c;
+  --lifeos-panel: #0e1813;
+  --lifeos-panel-raised: #14221a;
+  --lifeos-line: rgba(125, 160, 140, .16);
+  --lifeos-glow: rgba(16, 185, 129, .16);
+
+  --bg: #080f0c;
+  --surface: #101a14;
+  --surface-raised: #15231b;
+  --surface-soft: #1b2b21;
+  --border: #263a2e;
+  --border-strong: #385544;
+  --text: #edf5ef;
+  --muted: #9aafa1;
+
+  /* Emerald is the brand/action colour. Gold is reserved for premium detail. */
+  --gold: #10b981;
+  --gold-strong: #34d399;
+  --gold-text: #6ee7b7;
+  --on-gold: #04130d;
+  --gold-soft: rgba(16, 185, 129, .14);
+  --gold-faint: rgba(16, 185, 129, .075);
+  --green: #10b981;
+  --green-text: #6ee7b7;
+  --green-soft: rgba(16, 185, 129, .14);
+  --chart-gold: #10b981;
+  --chart-green: #34d399;
+  --shadow-focus: 0 0 0 3px rgba(16, 185, 129, .25);
+}
+:root.light {
+  --bg: #f3f8f4;
+  --surface: #ffffff;
+  --surface-raised: #f8fcf9;
+  --surface-soft: #eaf3ed;
+  --border: #d6e5da;
+  --border-strong: #b7d0bf;
+  --text: #14251a;
+  --muted: #617568;
+  --gold: #07875e;
+  --gold-strong: #06734f;
+  --gold-text: #087a55;
+  --on-gold: #ffffff;
+  --gold-soft: rgba(8, 135, 94, .11);
+  --gold-faint: rgba(8, 135, 94, .06);
+  --green: #07875e;
+  --green-text: #087a55;
+  --green-soft: rgba(8, 135, 94, .11);
+  --chart-gold: #07875e;
+  --chart-green: #16a36f;
+  --shadow-focus: 0 0 0 3px rgba(8, 135, 94, .18);
+}
+:root:not(.light) body {
+  background:
+    radial-gradient(ellipse at 76% -12%, rgba(16,185,129,.13), transparent 36rem),
+    radial-gradient(ellipse at 0% 62%, rgba(16,185,129,.055), transparent 40rem),
+    var(--bg);
+}
+:root.light body {
+  background:
+    radial-gradient(ellipse at 78% -14%, rgba(16,185,129,.075), transparent 38rem),
+    var(--bg);
+}
+::selection { background: rgba(16,185,129,.30); color: var(--text); }
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline-color: var(--gold-strong);
+  box-shadow: var(--shadow-focus);
+}
+.sidebar {
+  background: linear-gradient(180deg, #101b14 0%, #0a130e 100%);
+  border-right-color: rgba(126,164,140,.16);
+}
+:root.light .sidebar {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f8f3 100%);
+  border-right-color: var(--border);
+}
+.brand-mark {
+  background: linear-gradient(145deg, #34d399, #07875e);
+  color: #04130d;
+  box-shadow: 0 7px 22px rgba(16,185,129,.24);
+}
+.nav-item:hover svg { color: #6ee7b7; }
+.nav-item.active {
+  color: #8af0c6;
+  border-color: rgba(16,185,129,.25);
+  background: linear-gradient(100deg, rgba(16,185,129,.19), rgba(16,185,129,.055));
+  box-shadow: inset 2px 0 0 #10b981;
+}
+.nav-item.active svg { color: #34d399; }
+:root.light .nav-item.active {
+  color: #087a55;
+  border-color: rgba(8,135,94,.18);
+  background: linear-gradient(100deg, rgba(8,135,94,.13), rgba(8,135,94,.035));
+  box-shadow: inset 2px 0 0 #07875e;
+}
+.avatar {
+  border-color: rgba(16,185,129,.28);
+  background: linear-gradient(145deg,#263e30,#14251a);
+  color: #8af0c6;
+}
+:root.light .avatar {
+  background: linear-gradient(145deg,#e0f3e7,#c7e7d3);
+  color: #087a55;
+}
+.primary-button {
+  border-color: #10b981;
+  background: linear-gradient(135deg,#16c78d,#07966a);
+  color: #04130d;
+  box-shadow: 0 6px 18px rgba(16,185,129,.18);
+}
+.primary-button:hover:not(:disabled) {
+  border-color: #6ee7b7;
+  background: linear-gradient(135deg,#34d399,#10b981);
+}
+.empty-state button,.auth-links a,.text-link,.text-button,.record-actions button { color: var(--gold-text); }
+:where(input,textarea,select):focus {
+  border-color: var(--gold-strong) !important;
+  box-shadow: var(--shadow-focus) !important;
+}
+.overview-hero {
+  border-color: rgba(16,185,129,.25);
+  background:
+    radial-gradient(ellipse at 78% 18%, rgba(16,185,129,.22), transparent 35%),
+    radial-gradient(ellipse at 95% 110%, rgba(30,100,72,.20), transparent 42%),
+    linear-gradient(115deg,#14251b 0%,#0d1b14 56%,#101d16 100%);
+}
+.overview-hero .eyebrow { color: #6ee7b7; }
+.overview-hero h1 { color: #f0faf3; }
+.overview-hero-copy > p:last-child { color: #a9c0b1; }
+.overview-hero .secondary-button {
+  border-color: rgba(160,210,180,.2);
+  background: rgba(255,255,255,.055);
+  color: #e3f3e9;
+}
+.overview-hero-orbit { border-color: rgba(52,211,153,.17); }
+.overview-hero-orbit span { border-color: rgba(52,211,153,.13); }
+.overview-hero-orbit span:nth-child(3) {
+  background: radial-gradient(circle,rgba(16,185,129,.20),transparent 70%);
+}
+:root.light .overview-hero {
+  border-color: rgba(16,185,129,.25);
+  background:
+    radial-gradient(ellipse at 78% 18%,rgba(16,185,129,.24),transparent 35%),
+    linear-gradient(115deg,#153b2a,#10432f 65%,#17503a);
+}
+.overview-metrics .stat-label svg { color: var(--gold-text); }
+.record-card:hover,.project-card:hover { border-color: rgba(16,185,129,.34); }
+.goals-page .goal-list-item.selected,
+.ai-analyst-page .stage7-conversation.active {
+  border-color: rgba(16,185,129,.42);
+  background: rgba(16,185,129,.09);
+  box-shadow: inset 2px 0 0 #10b981;
+}
+.goals-page .goal-list-item.selected { box-shadow: inset 2px 0 0 #10b981; }
+.recharts-cartesian-grid line { stroke: var(--border); }
+.recharts-line path,.recharts-area path { stroke: var(--chart-gold); }
+.recharts-tooltip-cursor { fill: rgba(16,185,129,.08); }
+.hypothetical-banner {
+  border-color: rgba(201,169,110,.28);
+  background: rgba(201,169,110,.07);
+  color: #d9c18d;
+}
+:root.light .hypothetical-banner {
+  border-color: rgba(143,111,47,.25);
+  background: rgba(201,169,110,.10);
+  color: #765b24;
+}
+.status-badge.warning { background: var(--gold-soft); color: var(--gold-text); }
+.mobile-tab-item.active,.mobile-more-link.active { color: var(--gold-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .primary-button,.nav-item,.stat-card,.panel { transition-duration: .2s; }
+}
