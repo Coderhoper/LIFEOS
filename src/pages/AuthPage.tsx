@@ -7,10 +7,7 @@ import { Capacitor } from '@capacitor/core'
 import { supabase } from '../integrations/supabase/client'
 import { useAuth } from '../auth/AuthContext'
 
-const credentialsSchema = z.object({
-  email: z.email('Enter a valid email address'),
-  password: z.string().min(8, 'Use at least 8 characters'),
-})
+const credentialsSchema = z.object({ email: z.email('Enter a valid email address'), password: z.string().min(8, 'Use at least 8 characters'), full_legal_name: z.string().optional(), preferred_name: z.string().optional(), phone: z.string().optional(), location: z.string().optional(), nationality: z.string().optional(), headline: z.string().optional() })
 type Credentials = z.infer<typeof credentialsSchema>
 
 const emailSchema = z.object({ email: z.email('Enter a valid email address') })
@@ -32,7 +29,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
   const [working, setWorking] = useState(false)
   const { register, handleSubmit, formState: { errors } } = useForm<Credentials>({
     resolver: zodResolver(credentialsSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', full_legal_name: '', preferred_name: '', phone: '', location: '', nationality: '', headline: '' },
   })
   const emailForm = useForm<{ email: string }>({ resolver: zodResolver(emailSchema) })
 
@@ -45,10 +42,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
     setMessage('')
     try {
       if (mode === 'register') {
+        if (!values.full_legal_name?.trim()) throw new Error('Enter your full name to create your personal ATLAS profile.')
         const { data, error } = await supabase.auth.signUp({
-          email: values.email,
-          password: values.password,
-          options: { emailRedirectTo: authRedirectUrl() },
+          email: values.email, password: values.password,
+          options: { emailRedirectTo: authRedirectUrl(), data: {
+            full_legal_name: values.full_legal_name.trim(), preferred_name: values.preferred_name?.trim() || '',
+            phone: values.phone?.trim() || '', location: values.location?.trim() || '',
+            nationality: values.nationality?.trim() || '', headline: values.headline?.trim() || '',
+          } },
         })
         if (error) throw error
         if (data.session) navigate('/overview')
@@ -126,6 +127,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
 
         {(mode === 'login' || mode === 'register') && (
           <form onSubmit={handleSubmit(submitCredentials)} className="form-stack">
+            {mode === 'register' && <>
+              <p className="auth-form-intro">Create your own private workspace. These details belong to your account and can be edited later.</p>
+              <label>Full name *<input autoComplete="name" type="text" {...register('full_legal_name')} required /></label>
+              <label>Preferred name<input autoComplete="nickname" type="text" {...register('preferred_name')} /></label>
+              <label>Phone number<input autoComplete="tel" type="tel" {...register('phone')} /></label>
+              <label>Location / city<input autoComplete="address-level2" type="text" {...register('location')} /></label>
+              <label>Nationality<input type="text" {...register('nationality')} /></label>
+              <label>Professional headline<input type="text" placeholder="e.g. Student, entrepreneur, analyst" {...register('headline')} /></label>
+            </>}
             <label>Email address<input autoComplete="email" type="email" {...register('email')} />{errors.email && <small>{errors.email.message}</small>}</label>
             <label>Password<input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} type="password" {...register('password')} />{errors.password && <small>{errors.password.message}</small>}</label>
             <button className="primary-button full-width" type="submit" disabled={working || setupRequired}>{working ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
