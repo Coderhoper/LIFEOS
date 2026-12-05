@@ -88,7 +88,7 @@ export function SessionLock({ session, timeoutMinutes }: Props) {
       <form className="form-stack" onSubmit={(event) => void unlock(event)}>
         <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required autoFocus /></label>
         {errorMessage && <p className="inline-error" role="alert">{errorMessage}</p>}
-        <button className="primary-button full-width" disabled={working}>{working ? 'Verifying…' : 'Unlock LIFEOS'}</button>
+        <button className="primary-button full-width" disabled={working}>{working ? 'Verifying…' : 'Unlock ATLAS'}</button>
       </form>
     </section>
   </div>

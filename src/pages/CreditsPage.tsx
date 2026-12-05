@@ -9,29 +9,29 @@ export function CreditsPage() {
   const { theme, toggleTheme } = usePublicTheme()
 
   useEffect(() => {
-    document.title = 'LIFEOS — Image credits'
+    document.title = 'ATLAS — Image credits'
   }, [])
 
   return (
     <main className="credits-page">
       <header className="credits-header">
-        <Link className="landing-brand" to="/"><span className="brand-mark">LO</span><span>LIFEOS</span></Link>
+        <Link className="landing-brand" to="/"><span className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><span>ATLAS</span></Link>
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <section className="credits-content">
-        <Link className="credits-back" to="/"><ArrowLeft size={16} /> Back to LIFEOS</Link>
+        <Link className="credits-back" to="/"><ArrowLeft size={16} /> Back to ATLAS</Link>
         <p className="landing-kicker">IMAGE SOURCES & ATTRIBUTION</p>
         <h1>Original artwork, clearly sourced.</h1>
-        <p className="credits-intro">The landing page uses original vector illustrations created for LIFEOS. No stock photography or third-party image files are used, so there are no external image licenses or photographer endorsements to imply. The dashboard preview is a hand-built product mock-up with empty values and explicitly illustrative chart artwork.</p>
+        <p className="credits-intro">The landing page combines original ATLAS vector illustrations with a dark cosmic photograph from Unsplash, used under the Unsplash License. The dashboard preview is a hand-built product mock-up with empty values and explicitly illustrative chart artwork.</p>
         <div className="credits-list">
           {landingImageCredits.map((credit) => (
             <article key={credit.slot} className="credits-card">
               <span className="credits-icon"><Image size={20} /></span>
               <div>
-                <h2>{credit.slot === 'netWorth' ? 'Net worth showcase' : credit.slot === 'contributions' ? 'Contribution tracker showcase' : 'Forex journal showcase'}</h2>
+                <h2>{credit.slot === 'heroBackground' ? 'ATLAS cosmic hero background' : credit.slot === 'netWorth' ? 'Net worth showcase' : credit.slot === 'contributions' ? 'Contribution tracker showcase' : 'Forex journal showcase'}</h2>
                 <p>{credit.alt}</p>
                 <dl>
-                  <div><dt>Source</dt><dd><a href={credit.src} target="_blank" rel="noreferrer">View original SVG</a> · {credit.source}</dd></div>
+                  <div><dt>Source</dt><dd><a href={credit.src} target="_blank" rel="noreferrer">View source</a> · {credit.source}</dd></div>
                   <div><dt>Licence</dt><dd>{credit.license}</dd></div>
                   <div><dt>Purpose</dt><dd>Decorative product illustration; not real account data or performance.</dd></div>
                 </dl>

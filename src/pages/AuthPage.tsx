@@ -113,8 +113,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <Link to="/" className="brand auth-brand"><span className="brand-mark">LO</span><strong>LIFEOS</strong></Link>
-        <p className="eyebrow">One life. One command centre.</p>
+        <Link to="/" className="brand auth-brand"><span className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><strong>ATLAS</strong></Link>
+        <p className="eyebrow">MAP YOUR LIFE. MASTER YOUR FUTURE.</p>
         <h1>{titles[mode]}</h1>
         {setupRequired && (
           <div className="notice error-notice">
