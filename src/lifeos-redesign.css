@@ -881,3 +881,43 @@ td { padding-top: 13px; padding-bottom: 13px; }
   .vault-selected-file { align-items: flex-start; flex-wrap: wrap; }
   .vault-selected-file strong { flex-basis: 100%; }
 }
+
+
+/* Monthly budgeting and expense tracking */
+.budget-page { display: grid; gap: 1.1rem; }
+.budget-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.budget-toolbar label { display: grid; gap: .4rem; min-width: 180px; color: var(--muted); font-size: .82rem; }
+.budget-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.budget-summary { display: grid; gap: .55rem; padding: 1rem; }
+.budget-summary span { color: var(--muted); font-size: .78rem; }
+.budget-summary strong { font-size: clamp(1.05rem, 2vw, 1.45rem); overflow-wrap: anywhere; }
+.budget-negative, .budget-alert { color: var(--danger, #ef6464) !important; }
+.budget-progress-panel, .budget-panel { padding: 1.1rem; }
+.budget-progress { height: 9px; width: 100%; overflow: hidden; border-radius: 999px; background: var(--surface-muted, var(--border)); }
+.budget-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--chart-green); transition: width .2s ease; }
+.budget-progress > span.over { background: var(--danger, #ef6464); }
+.budget-alert { margin: .75rem 0 0; font-size: .84rem; font-weight: 600; }
+.budget-two-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.budget-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.budget-category-grid label { display: grid; gap: .35rem; color: var(--muted); font-size: .8rem; }
+.budget-category-grid small { color: var(--muted); font-size: .72rem; }
+.budget-breakdown-list { display: grid; gap: .9rem; }
+.budget-breakdown-item { display: grid; gap: .45rem; }
+.budget-breakdown-item > div:first-child { display: flex; justify-content: space-between; gap: .8rem; font-size: .82rem; }
+.budget-breakdown-item > div:first-child span { color: var(--muted); text-align: right; }
+.budget-page .record-actions { display: flex; align-items: center; gap: .7rem; white-space: nowrap; }
+.budget-page .danger-text { color: var(--danger, #ef6464); }
+.quick-allocation-panel { display: grid; gap: .85rem; }
+.quick-allocation-choices { display: grid; gap: .7rem; }
+.quick-allocation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+.quick-allocation-grid .checkbox-field { display: flex; align-items: center; gap: .5rem; min-width: 0; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); font-size: .82rem; text-transform: capitalize; }
+.quick-allocation-grid .checkbox-field input { flex: 0 0 auto; }
+@media (max-width: 900px) {
+  .budget-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .budget-two-column { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .budget-category-grid, .quick-allocation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .budget-summary-grid { gap: .55rem; }
+  .budget-summary { padding: .8rem; }
+}
