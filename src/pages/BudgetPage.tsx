@@ -157,18 +157,20 @@ export function BudgetPage() {
 
   const saveLimits = useMutation({
     mutationFn: async () => {
-      if (!supabase || !session || !budgetQuery.data?.id) throw new Error('Save the monthly budget before setting category limits.')
+      const client = supabase
+      if (!client || !session || !budgetQuery.data?.id) throw new Error('Save the monthly budget before setting category limits.')
       if (!isOnline) throw new Error('Connect to the internet to save category limits.')
+      const budgetId = budgetQuery.data.id
       const updates = categories.map(async (category) => {
         const value = Number(categoryLimits[category] ?? 0)
         if (value > 0 && Number.isFinite(value)) {
-          const { error } = await supabase.from('budget_category_limits').upsert({
-            user_id: session.user.id, budget_id: budgetQuery.data!.id, category, limit_amount: value,
+          const { error } = await client.from('budget_category_limits').upsert({
+            user_id: session.user.id, budget_id: budgetId, category, limit_amount: value,
           }, { onConflict: 'user_id,budget_id,category' })
           if (error) throw error
         } else {
-          const { error } = await supabase.from('budget_category_limits').delete()
-            .eq('budget_id', budgetQuery.data!.id).eq('category', category)
+          const { error } = await client.from('budget_category_limits').delete()
+            .eq('budget_id', budgetId).eq('category', category)
           if (error) throw error
         }
       })
