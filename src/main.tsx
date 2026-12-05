@@ -15,6 +15,7 @@ import './stage7.css'
 import './stage8.css'
 import './design-system.css'
 import './landing.css'
+import './lifeos-redesign.css'
 import App from './App'
 
 if (!Capacitor.isNativePlatform()) registerSW({ immediate: true })
