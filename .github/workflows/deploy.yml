@@ -1,7 +1,10 @@
 
-name: Deploy LIFEOS to GitHub Pages
+name: ATLAS build, test and deploy
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -47,7 +50,7 @@ jobs:
           npm run test:unit
           npm run test:trading
 
-      - name: Build LIFEOS
+      - name: Build ATLAS
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
