@@ -533,37 +533,7 @@ begin
     (p_user_id, 'Personal events', 'personal_event', 10, true, 'in_app')
   on conflict do nothing;
 
-  select id into investment_category from public.goal_categories
-  where user_id = p_user_id and name = 'Investment';
-  select id into financial_category from public.goal_categories
-  where user_id = p_user_id and name = 'Financial';
-
-  if not exists (
-    select 1 from public.goals
-    where user_id = p_user_id and title = 'Invest USD 10,000 in personal contributions'
-  ) then
-    insert into public.goals(
-      user_id, category_id, title, priority, start_date, deadline, measure,
-      target_value, target_currency, source_view, status
-    ) values (
-      p_user_id, investment_category, 'Invest USD 10,000 in personal contributions',
-      'high', '2026-12-01', '2028-12-31', 'financial_amount',
-      10000, 'USD', 'v_contribution_progress', 'active'
-    );
-  end if;
-  if not exists (
-    select 1 from public.goals
-    where user_id = p_user_id and title = 'Forex monthly profit ambition USD 500'
-  ) then
-    insert into public.goals(
-      user_id, category_id, title, priority, measure, target_value, target_currency,
-      status, is_ambition, ambition_label
-    ) values (
-      p_user_id, financial_category, 'Forex monthly profit ambition USD 500',
-      'medium', 'custom_numeric', 500, 'USD',
-      'active', true, 'Ambition – not a guaranteed outcome'
-    );
-  end if;
+  -- Goals are private records and are created by each account owner.
 end;
 $$;
 revoke all on function public.ensure_stage2_seed(uuid) from public, anon, authenticated;

@@ -1696,3 +1696,27 @@
     transition: none !important;
   }
 }
+
+.auth-form-intro{margin:0;color:var(--muted,#9aa4b2);font-size:.9rem;line-height:1.5}
+.learning-demo-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:1.2rem}
+.learning-demo-card{min-width:0;padding:clamp(1.2rem,2.5vw,2rem);border:1px solid var(--landing-border,rgba(255,255,255,.12));border-radius:22px;background:var(--landing-card,rgba(255,255,255,.035))}
+.learning-demo-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.learning-demo-heading h3{margin:.35rem 0 0;font-size:1.18rem}
+.sample-data-pill{flex:0 0 auto;border:1px solid rgba(201,162,75,.38);border-radius:999px;padding:.35rem .65rem;color:#d7b86e;font-size:.72rem;font-weight:700}
+.learning-demo-stat{display:flex;align-items:baseline;gap:.7rem;margin-top:1.35rem}
+.learning-demo-stat strong,.learning-course-summary strong{font-size:2.2rem;letter-spacing:-.05em}
+.learning-demo-stat span,.learning-course-summary span,.learning-demo-note{color:var(--muted,#9aa4b2);font-size:.82rem}
+.learning-hours-chart{width:100%;margin-top:.7rem;overflow:visible}
+.learning-grid-line{fill:none;stroke:currentColor;opacity:.12;stroke-dasharray:4 5}
+.learning-chart-area{fill:rgba(201,162,75,.12)}
+.learning-chart-line{fill:none;stroke:#c9a24b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.learning-chart-point{fill:#c9a24b;stroke:var(--landing-card,#17191d);stroke-width:2}
+.learning-chart-labels{fill:currentColor;opacity:.55;font-size:11px;text-anchor:middle}
+.learning-course-summary{display:flex;align-items:baseline;gap:.65rem;margin:1.4rem 0 1rem}
+.learning-course-bars{display:grid;gap:1rem}
+.learning-course-row>div:first-child{display:flex;justify-content:space-between;gap:.8rem;font-size:.84rem}
+.learning-course-row strong{color:#c9a24b}
+.learning-course-track{height:8px;margin-top:.45rem;border-radius:99px;overflow:hidden;background:rgba(150,150,150,.18)}
+.learning-course-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b18a3b,#e1c477)}
+.learning-demo-note{margin:1rem 0 0;line-height:1.5}
+@media(max-width:760px){.learning-demo-grid{grid-template-columns:1fr}.learning-demo-heading{flex-wrap:wrap}}

@@ -232,18 +232,13 @@ declare u uuid := p_user_id;
 begin
   if u is null then return; end if;
   insert into public.application_settings(user_id) values(u) on conflict(user_id) do nothing;
-  insert into public.profiles(user_id,full_legal_name,headline)
-  values(u,'Daniel Ngugi Kiarie','IT professional · Aspiring software engineer · Forex trader · Long-term investor · Technology entrepreneur')
-  on conflict(user_id) do nothing;
-  if not exists (select 1 from public.education where user_id=u) then
-    insert into public.education(user_id,institution,qualification,start_date,end_date,graduation_date) values
-      (u,'Kirinyaga University','Bachelor of Business Information Technology','2021-09-01','2025-05-31','2025-10-01'),
-      (u,'Nyaga Secondary School',null,'2016-02-01','2021-03-31',null);
-  end if;
-  if not exists (select 1 from public.employment_history where user_id=u) then
-    insert into public.employment_history(user_id,employer,job_title,department)
-    values(u,'NAWASCO','Attachment Trainee','IT Department');
-  end if;
+  insert into public.profiles(user_id,full_legal_name,preferred_name,email,phone,location,nationality,headline)
+  select u,coalesce(nullif(btrim(raw_user_meta_data->>'full_legal_name'),''),nullif(split_part(coalesce(email,''),'@',1),''),'ATLAS Member'),
+    nullif(btrim(raw_user_meta_data->>'preferred_name'),''),email,nullif(btrim(raw_user_meta_data->>'phone'),''),
+    nullif(btrim(raw_user_meta_data->>'location'),''),nullif(btrim(raw_user_meta_data->>'nationality'),''),
+    nullif(btrim(raw_user_meta_data->>'headline'),'')
+  from auth.users where id=u on conflict(user_id) do nothing;
+  -- Education and employment are personal records; never seed another person's history.
   insert into public.goal_categories(user_id,name,colour,is_system) values
     (u,'Personal development','#C9A24B',true),(u,'Career','#4F86F7',true),(u,'Financial','#22C55E',true),
     (u,'Health','#EC4899',true),(u,'Learning','#8B5CF6',true),(u,'Relationship','#F97316',true),
