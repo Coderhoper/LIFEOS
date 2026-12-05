@@ -1,4 +1,3 @@
-
 name: ATLAS build, test and deploy
 
 on:
@@ -10,18 +9,20 @@ on:
       - main
   workflow_dispatch:
 
+# Default to read-only. Deployment permissions are granted only to the deploy job.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -57,10 +58,11 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Verify GitHub Pages asset paths
+      - name: Verify GitHub Pages asset paths and ATLAS PWA identity
         run: |
           grep -Eq 'src="/LIFEOS/assets/[^"]+\.js"' dist/index.html
           grep -Eq 'href="/LIFEOS/assets/[^"]+\.css"' dist/index.html
+          node --input-type=module -e "import fs from 'node:fs'; const manifest = JSON.parse(fs.readFileSync('dist/manifest.webmanifest', 'utf8')); if (manifest.name !== 'ATLAS' || manifest.short_name !== 'ATLAS') process.exit(1);"
 
       - name: Configure SPA fallback
         run: cp dist/index.html dist/404.html
@@ -79,7 +81,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build
+    permissions:
+      pages: write
+      id-token: write
 
     steps:
       - name: Deploy to GitHub Pages
