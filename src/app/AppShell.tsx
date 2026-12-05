@@ -25,6 +25,14 @@ const items = [
   ['Reports','/reports',BriefcaseBusiness], ['Settings','/settings',Settings],
 ] as const
 
+const navGroups = [
+  { label: 'Workspace', paths: ['/overview', '/profile', '/calendar', '/activities', '/habits'] },
+  { label: 'Financial centre', paths: ['/income', '/forex', '/investments', '/net-worth', '/forecasting'] },
+  { label: 'Growth & execution', paths: ['/goals', '/software', '/projects'] },
+  { label: 'Intelligence', paths: ['/analytics', '/ai-analyst', '/reports', '/documents'] },
+  { label: 'Preferences', paths: ['/settings'] },
+] as const
+
 const mobileTabs = [
   ['Overview', '/overview', LayoutDashboard],
   ['Goals', '/goals', Goal],
@@ -117,10 +125,15 @@ export function AppShell() {
         <div className="brand"><div className="brand-mark">LO</div>{!collapsed&&<div><strong>LIFEOS</strong><span>Command centre</span></div>}</div>
         <button className="collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={18}/></button>
         <nav className="nav-list" aria-label="Primary navigation">
-          {items.map(([label,path,Icon]) => (
-            <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
-              <Icon size={18}/>{!collapsed&&<span>{label}</span>}
-            </NavLink>
+          {navGroups.map((group) => (
+            <div className="nav-group" key={group.label}>
+              {!collapsed && <p className="nav-group-label">{group.label}</p>}
+              {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
+                <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
+                  <Icon size={18}/>{!collapsed&&<span>{label}</span>}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
