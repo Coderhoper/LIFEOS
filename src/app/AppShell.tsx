@@ -26,11 +26,10 @@ const items = [
 ] as const
 
 const navGroups = [
-  { label: 'Workspace', paths: ['/overview', '/profile', '/calendar', '/activities', '/habits'] },
-  { label: 'Financial centre', paths: ['/income', '/budgeting', '/forex', '/investments', '/net-worth', '/forecasting'] },
-  { label: 'Growth & execution', paths: ['/goals', '/software', '/projects'] },
-  { label: 'Intelligence', paths: ['/analytics', '/ai-analyst', '/reports', '/documents'] },
-  { label: 'Preferences', paths: ['/settings'] },
+  { label: 'Personal & Life', description: 'Your profile and daily direction', paths: ['/profile', '/goals', '/activities', '/habits', '/calendar'] },
+  { label: 'Finance & Wealth', description: 'Cash flow, trading and assets', paths: ['/income', '/budgeting', '/forex', '/investments', '/net-worth', '/forecasting'] },
+  { label: 'Career & Enterprise', description: 'Skills, work and projects', paths: ['/software', '/projects'] },
+  { label: 'Insights & Records', description: 'Analysis, reports and settings', paths: ['/analytics', '/ai-analyst', '/reports', '/documents', '/settings'] },
 ] as const
 
 const mobileTabs = [
@@ -125,16 +124,27 @@ export function AppShell() {
         <div className="brand"><div className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></div>{!collapsed&&<div><strong>ATLAS</strong><span>Personal command centre</span></div>}</div>
         <button className="collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={18}/></button>
         <nav className="nav-list" aria-label="Primary navigation">
-          {navGroups.map((group) => (
-            <div className="nav-group" key={group.label}>
-              {!collapsed && <p className="nav-group-label">{group.label}</p>}
-              {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
-                <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
-                  <Icon size={18}/>{!collapsed&&<span>{label}</span>}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+          <div className="nav-group">
+            {!collapsed && <p className="nav-group-label">Command centre</p>}
+            <NavLink to="/overview" end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed ? 'Overview' : undefined}>
+              <LayoutDashboard size={18}/>{!collapsed&&<span>Overview</span>}
+            </NavLink>
+          </div>
+          {navGroups.map((group) => {
+            const active = (group.paths as readonly string[]).includes(location.pathname)
+            return (
+              <details className="nav-group nav-department" key={group.label} open={active}>
+                {!collapsed && <summary className="nav-group-label nav-department-toggle">
+                  <span>{group.label}</span><span className="nav-department-count">{group.paths.length}</span>
+                </summary>}
+                {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
+                  <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
+                    <Icon size={18}/>{!collapsed&&<span>{label}</span>}
+                  </NavLink>
+                ))}
+              </details>
+            )
+          })}
         </nav>
       </aside>
       <main className="main-area">
