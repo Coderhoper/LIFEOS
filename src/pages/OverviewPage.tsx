@@ -7,12 +7,28 @@ import { EmptyState } from '../components/EmptyState'
 import { StatCard } from '../components/StatCard'
 import { ArrowUpRight, BriefcaseBusiness, ChartNoAxesCombined, CircleDollarSign, Wallet } from 'lucide-react'
 import { nairobiDate } from '../features/activities/recurrence'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Widget = { id: string; visible: boolean }
 type ProfileSummary = { full_legal_name: string; headline: string | null }
 type NetWorthSummary = { currency: string; total_assets: number; total_liabilities: number; net_worth: number }
 type IncomeSummary = { month: string; earned_base: number; received_base: number }
 type PortfolioSummary = { currency: string; market_value: number; contributions_usd: number; total_return: number; total_holdings: number; valued_holdings: number }
+
+type TrendRow = { month: string; currency: string; amount: number }
+function currencyTrend(rows: TrendRow[]) {
+  const currencies = [...new Set(rows.map((row) => row.currency).filter(Boolean))].sort()
+  const grouped = new Map<string, Record<string, string | number>>()
+  for (const row of rows) {
+    const month = String(row.month).slice(0, 7)
+    if (!month) continue
+    const point = grouped.get(month) ?? { month }
+    point[row.currency] = Number(point[row.currency] ?? 0) + Number(row.amount ?? 0)
+    grouped.set(month, point)
+  }
+  return { currencies, points: [...grouped.values()].sort((a, b) => String(a.month).localeCompare(String(b.month))) }
+}
+const trendColors = ['#34d399', '#d6b86a', '#7dd3fc', '#a78bfa', '#fb923c']
 const defaultWidgets: Widget[] = [
   { id: 'personal', visible: true }, { id: 'goals', visible: true }, { id: 'productivity', visible: true }, { id: 'deadlines', visible: true },
   { id: 'finance', visible: true }, { id: 'portfolio', visible: true }, { id: 'trading', visible: true }, { id: 'software', visible: true },
@@ -140,6 +156,45 @@ export function OverviewPage() {
       return data
     },
   })
+
+  const chartRangeStart = (() => {
+    const start = new Date()
+    start.setUTCMonth(start.getUTCMonth() - 5, 1)
+    return start.toISOString().slice(0, 10)
+  })()
+  const incomeTrend = useQuery({
+    queryKey: ['dashboard-income-trend', session?.user.id, chartRangeStart],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_ai_income_monthly')
+        .select('month,amount,currency').gte('month', chartRangeStart).order('month')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ month: String(row.month), currency: String(row.currency), amount: Number(row.amount ?? 0) }))
+    },
+  })
+  const forexTrend = useQuery({
+    queryKey: ['dashboard-forex-trend', session?.user.id, chartRangeStart],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_ai_forex_monthly')
+        .select('month,net_pl,currency').gte('month', chartRangeStart).order('month')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ month: String(row.month), currency: String(row.currency), amount: Number(row.net_pl ?? 0) }))
+    },
+  })
+  const contributionTrend = useQuery({
+    queryKey: ['dashboard-contribution-trend', session?.user.id, chartRangeStart],
+    enabled: Boolean(supabase && session),
+    queryFn: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('v_ai_contributions')
+        .select('month,amount_usd').gte('month', chartRangeStart).order('month')
+      if (error) throw error
+      return (data ?? []).map((row) => ({ month: String(row.month).slice(0, 7), amount: Number(row.amount_usd ?? 0) }))
+    },
+  })
   const softwareOverview = useQuery({
     queryKey: ['software-overview', session?.user.id],
     enabled: Boolean(supabase && session),
@@ -253,6 +308,43 @@ export function OverviewPage() {
       {widgets.map((widget) => <label key={widget.id} className="widget-option"><input type="checkbox" checked={widget.visible} onChange={() => toggleWidget(widget.id)}/>{widgetTitles[widget.id]}</label>)}
       {saveLayout.isPending && <small className="field-hint">Saving layout…</small>}
     </section>}
+
+    <section className="overview-analytics" aria-label="Financial performance charts">
+      <div className="overview-section-heading"><div><p className="eyebrow">Your numbers, visualised</p><h2>Financial performance</h2></div><Link to="/analytics" className="text-link">Open Analytics Centre</Link></div>
+      <div className="overview-chart-grid">
+        <section className="panel chart-card overview-chart-card">
+          <div className="panel-heading"><div><h2>Income trend</h2><p className="field-hint">Monthly recorded income · grouped by currency</p></div></div>
+          {incomeTrend.isError ? <p className="inline-error">{incomeTrend.error.message}</p> :
+            incomeTrend.isPending ? <p className="field-hint">Loading income trend…</p> :
+            !incomeTrend.data?.length ? <EmptyState title="No income trend yet" action="Record income to populate this chart." /> :
+            <div className="overview-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={currencyTrend(incomeTrend.data).points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <defs>{currencyTrend(incomeTrend.data).currencies.map((currency, index) => <linearGradient key={currency} id={`income-${index}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={trendColors[index % trendColors.length]} stopOpacity={.28}/><stop offset="95%" stopColor={trendColors[index % trendColors.length]} stopOpacity={0}/></linearGradient>)}</defs>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }}/>
+              {currencyTrend(incomeTrend.data).currencies.map((currency,index)=><Area key={currency} type="monotone" dataKey={currency} name={currency} stroke={trendColors[index % trendColors.length]} fill={`url(#income-${index})`} strokeWidth={2.5} activeDot={{ r: 4 }}/>)}
+            </AreaChart></ResponsiveContainer></div>}
+        </section>
+        <section className="panel chart-card overview-chart-card">
+          <div className="panel-heading"><div><h2>Forex performance</h2><p className="field-hint">Monthly realised P/L · grouped by currency</p></div></div>
+          {forexTrend.isError ? <p className="inline-error">{forexTrend.error.message}</p> :
+            forexTrend.isPending ? <p className="field-hint">Loading Forex performance…</p> :
+            !forexTrend.data?.length ? <EmptyState title="No Forex performance yet" action="Log closed trades to populate this chart." /> :
+            <div className="overview-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={currencyTrend(forexTrend.data).points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }}/>
+              {currencyTrend(forexTrend.data).currencies.map((currency,index)=><Line key={currency} type="monotone" dataKey={currency} name={currency} stroke={trendColors[index % trendColors.length]} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>)}
+            </LineChart></ResponsiveContainer></div>}
+        </section>
+        <section className="panel chart-card overview-chart-card overview-chart-wide">
+          <div className="panel-heading"><div><h2>Investment contributions</h2><p className="field-hint">Confirmed contributions by month · USD</p></div></div>
+          {contributionTrend.isError ? <p className="inline-error">{contributionTrend.error.message}</p> :
+            contributionTrend.isPending ? <p className="field-hint">Loading contribution history…</p> :
+            !contributionTrend.data?.length ? <EmptyState title="No contributions recorded yet" action="Record a confirmed investment contribution to begin tracking." /> :
+            <div className="overview-chart overview-chart-contributions"><ResponsiveContainer width="100%" height="100%"><BarChart data={contributionTrend.data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }} formatter={(value) => [`${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})}`, "Contributions"]}/>
+              <Bar dataKey="amount" name="Contributions" fill="var(--chart-green)" radius={[6,6,0,0]} maxBarSize={46}/>
+            </BarChart></ResponsiveContainer></div>}
+        </section>
+      </div>
+    </section>
     <div className="overview-section-heading"><div><p className="eyebrow">Your workspace</p><h2>Life at a glance</h2></div><span>Drag widgets to arrange your view</span></div>
     <section className="dashboard-grid">
       {widgets.filter((widget) => widget.visible).map((widget) => (
