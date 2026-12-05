@@ -178,7 +178,7 @@ export function AIAnalystPage() {
     <section className={`panel stage7-ai-status ${status?.state === 'ready' ? 'is-ready' : ''}`} role="status">
       <div><strong>{statusQuery.isPending ? 'Checking AI configuration…' : statusText || 'AI analyst status unavailable'}</strong>
         <p className="field-hint">Figures are labelled as recorded facts or estimates. The analyst cannot perform trades, investments, or transfers.</p>
-        {status?.state === 'not_configured' && <p className="field-hint">Add your provider key as the Supabase Edge Function secret <code>OPENAI_API_KEY</code>, then deploy <code>ai-analyst</code>. Do not add a key to the app or chat.</p>}
+        {status?.state === 'not_configured' && <p className="field-hint">Add your provider key as the Supabase Edge Function secret <code>GEMINI_API_KEY</code>, then deploy <code>ai-analyst</code>. Do not add a key to the app or chat.</p>}
         {status?.state === 'disabled' && <p className="field-hint">Enable the independent AI analyst switch in <Link to="/settings">Settings</Link> when ready.</p>}
       </div>
       {status?.state === 'disabled' && <Link className="secondary-button compact" to="/settings">Open Settings</Link>}
