@@ -22,7 +22,7 @@ export function CreditsPage() {
         <Link className="credits-back" to="/"><ArrowLeft size={16} /> Back to ATLAS</Link>
         <p className="landing-kicker">IMAGE SOURCES & ATTRIBUTION</p>
         <h1>Original artwork, clearly sourced.</h1>
-        <p className="credits-intro">The landing page uses original vector illustrations created for ATLAS plus a licensed Unsplash cosmic background. The product illustrations are original vector artwork. The dark cosmic hero background is a third-party Unsplash photograph, used under the Unsplash License. The dashboard preview is a hand-built product mock-up with empty values and explicitly illustrative chart artwork.</p>
+        <p className="credits-intro">The landing page combines original ATLAS vector illustrations with a dark cosmic photograph from Unsplash, used under the Unsplash License. The dashboard preview is a hand-built product mock-up with empty values and explicitly illustrative chart artwork.</p>
         <div className="credits-list">
           {landingImageCredits.map((credit) => (
             <article key={credit.slot} className="credits-card">
