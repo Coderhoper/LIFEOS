@@ -129,7 +129,7 @@ export function LandingPage() {
       <header className="landing-header">
         <div className="landing-header-inner">
           <Link className="landing-brand" to="/" aria-label="ATLAS home">
-            <span className="brand-mark">A</span><span>ATLAS</span>
+            <span className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><span>ATLAS</span>
           </Link>
           <nav className={`landing-nav ${menuOpen ? 'open' : ''}`} aria-label="Main navigation">
             <a href="#features" onClick={closeMenu}>Features</a>
@@ -310,7 +310,7 @@ export function LandingPage() {
       <footer className="landing-footer">
         <div className="landing-container">
           <div className="landing-footer-top">
-            <Link className="landing-brand" to="/"><span className="brand-mark">A</span><span>ATLAS</span></Link>
+            <Link className="landing-brand" to="/"><span className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><span>ATLAS</span></Link>
             <p>Your life. One world. One place to move forward.</p>
             <nav aria-label="Footer navigation">
               <a href="#features">Features</a><a href="#security">Security</a><a href="#faq">FAQ</a><Link to="/credits">Image credits</Link><Link to="/login">Log in</Link>
