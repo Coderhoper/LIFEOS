@@ -134,9 +134,9 @@ export function AppShell() {
             const active = (group.paths as readonly string[]).includes(location.pathname)
             return (
               <details className="nav-group nav-department" key={group.label} open={active}>
-                {!collapsed && <summary className="nav-group-label nav-department-toggle">
-                  <span>{group.label}</span><span className="nav-department-count">{group.paths.length}</span>
-                </summary>}
+                <summary className="nav-group-label nav-department-toggle" title={collapsed ? group.label : undefined}>
+                  <span>{collapsed ? group.label.slice(0, 1) : group.label}</span>{!collapsed&&<span className="nav-department-count">{group.paths.length}</span>}
+                </summary>
                 {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
                   <NavLink key={path} to={path} end className={({isActive})=>`nav-item ${isActive?'active':''}`} title={collapsed?label:undefined}>
                     <Icon size={18}/>{!collapsed&&<span>{label}</span>}
