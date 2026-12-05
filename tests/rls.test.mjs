@@ -611,6 +611,17 @@ try {
   assert.ifError(internalTransferAfter.error)
   assert.equal(internalTransferAfter.data.length, internalTransferBefore.data.length)
 
+  const receiptDate = dateOffset(-1)
+  const receiptDateRates = await admin.from('exchange_rates').insert([
+    { user_id: userA, base: 'KES', quote: 'USD', rate: 1 / 130, rate_date: receiptDate, source: 'manual' },
+    { user_id: userA, base: 'USD', quote: 'KES', rate: 130, rate_date: receiptDate, source: 'manual' },
+  ])
+  assert.ifError(receiptDateRates.error)
+  const backdatedReceipt = await admin.from('forex_withdrawals')
+    .update({ confirmed_at: `${receiptDate}T10:00:00+03:00` })
+    .eq('id', requestedWithdrawal.data)
+  assert.ifError(backdatedReceipt.error)
+
   const forexTransfer = await clientA.rpc('rpc_transfer_to_investment', {
     p_forex_withdrawal_id: requestedWithdrawal.data, p_investment_account_id: investmentAccount.data.id,
   })
@@ -618,7 +629,14 @@ try {
   const forexContribution = await clientA.from('investment_contributions').select('id,amount_usd,investment_tx_id')
     .eq('id', forexTransfer.data.contribution_id).single()
   assert.ifError(forexContribution.error)
-  closeTo(forexContribution.data.amount_usd, 10, 'Forex receipt contribution is converted at its saved contribution-date rate')
+  closeTo(forexContribution.data.amount_usd, 10, 'Forex receipt contribution is converted at its saved receipt-date rate')
+  const forexTransferDate = await clientA.from('investment_transactions')
+    .select('transaction_date')
+    .eq('id', forexContribution.data.investment_tx_id)
+    .single()
+  assert.ifError(forexTransferDate.error)
+  assert.equal(forexTransferDate.data.transaction_date, receiptDate,
+    'delayed investment transfers must retain the original Forex receipt date for FX conversion')
   const repeatedForexTransfer = await clientA.rpc('rpc_transfer_to_investment', {
     p_forex_withdrawal_id: requestedWithdrawal.data, p_investment_account_id: investmentAccount.data.id,
   })
