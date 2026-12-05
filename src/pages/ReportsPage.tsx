@@ -401,7 +401,7 @@ export function ReportsPage() {
   }))
   const isForecast = selectedKey === 'forecasts'
 
-  return <div className="stage7-page">
+  return <div className="stage7-page reports-page">
     <div className="page-heading"><div><p className="eyebrow">Output</p><h1>Reports</h1><p className="page-subtitle">Fifteen account-scoped reports with matching screen and export totals.</p></div></div>
     <section className="panel stage7-panel">
       <div className="form-grid">
