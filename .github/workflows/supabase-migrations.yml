@@ -27,11 +27,6 @@ jobs:
       - uses: supabase/setup-cli@v1
       - name: Link Supabase project
         run: |
-          supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+          printf '%s' "$SUPABASE_DB_PASSWORD" | supabase link --project-ref "$SUPABASE_PROJECT_ID" --password-stdin
       - name: Apply pending migrations
-        run: supabase db push --linked --include-all
-      - name: Deploy Edge Functions
-        run: |
-          supabase functions deploy ai-analyst
-          supabase functions deploy delete-account
-          supabase functions deploy export-user-data
+        run: supabase db push --linked --include-all --yes
