@@ -7,7 +7,7 @@ import { EmptyState } from '../components/EmptyState'
 import { StatCard } from '../components/StatCard'
 import { ArrowUpRight, BriefcaseBusiness, ChartNoAxesCombined, CircleDollarSign, Wallet } from 'lucide-react'
 import { nairobiDate } from '../features/activities/recurrence'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Widget = { id: string; visible: boolean }
 type ProfileSummary = { full_legal_name: string; headline: string | null }
@@ -317,11 +317,11 @@ export function OverviewPage() {
           {incomeTrend.isError ? <p className="inline-error">{incomeTrend.error.message}</p> :
             incomeTrend.isPending ? <p className="field-hint">Loading income trend…</p> :
             !incomeTrend.data?.length ? <EmptyState title="No income trend yet" action="Record income to populate this chart." /> :
-            <div className="overview-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={currencyTrend(incomeTrend.data).points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-              <defs>{currencyTrend(incomeTrend.data).currencies.map((currency, index) => <linearGradient key={currency} id={`income-${index}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={trendColors[index % trendColors.length]} stopOpacity={.28}/><stop offset="95%" stopColor={trendColors[index % trendColors.length]} stopOpacity={0}/></linearGradient>)}</defs>
+            <div className="overview-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={currencyTrend(incomeTrend.data).points} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+               
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }}/>
-              {currencyTrend(incomeTrend.data).currencies.map((currency,index)=><Area key={currency} type="monotone" dataKey={currency} name={currency} stroke={trendColors[index % trendColors.length]} fill={`url(#income-${index})`} strokeWidth={2.5} activeDot={{ r: 4 }}/>)}
-            </AreaChart></ResponsiveContainer></div>}
+              {currencyTrend(incomeTrend.data).currencies.map((currency,index)=><Line key={currency} type="monotone" dataKey={currency} name={currency} stroke={trendColors[index % trendColors.length]} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>)}
+            </LineChart></ResponsiveContainer></div>}
         </section>
         <section className="panel chart-card overview-chart-card">
           <div className="panel-heading"><div><h2>Forex performance</h2><p className="field-hint">Monthly realised P/L · grouped by currency</p></div></div>
@@ -338,10 +338,10 @@ export function OverviewPage() {
           {contributionTrend.isError ? <p className="inline-error">{contributionTrend.error.message}</p> :
             contributionTrend.isPending ? <p className="field-hint">Loading contribution history…</p> :
             !contributionTrend.data?.length ? <EmptyState title="No contributions recorded yet" action="Record a confirmed investment contribution to begin tracking." /> :
-            <div className="overview-chart overview-chart-contributions"><ResponsiveContainer width="100%" height="100%"><BarChart data={contributionTrend.data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+            <div className="overview-chart overview-chart-contributions"><ResponsiveContainer width="100%" height="100%"><LineChart data={contributionTrend.data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/><XAxis dataKey="month" tickLine={false} axisLine={false}/><YAxis tickLine={false} axisLine={false}/><Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }} formatter={(value) => [`${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})}`, "Contributions"]}/>
-              <Bar dataKey="amount" name="Contributions" fill="var(--chart-green)" radius={[6,6,0,0]} maxBarSize={46}/>
-            </BarChart></ResponsiveContainer></div>}
+              <Line type="monotone" dataKey="amount" name="Contributions" stroke="var(--chart-green)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }}/>
+            </LineChart></ResponsiveContainer></div>}
         </section>
       </div>
     </section>
