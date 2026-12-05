@@ -304,9 +304,7 @@ begin
     (p_user_id, 'EURUSD', 'EUR', 'USD', 100000, 0.0001),
     (p_user_id, 'GBPUSD', 'GBP', 'USD', 100000, 0.0001)
   on conflict (user_id, symbol) do nothing;
-  insert into public.trading_strategies(user_id, name)
-  values (p_user_id, 'Candle Range Theory (CRT)')
-  on conflict (user_id, name) do nothing;
+  -- Trading strategies are personal preferences; users create their own.
 end;
 $$;
 
