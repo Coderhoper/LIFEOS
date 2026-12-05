@@ -81,43 +81,94 @@ async function queryReviewView(
 }
 
 async function callProvider(messages: ProviderMessage[], apiKey: string, tools = true) {
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini',
-      messages,
-      max_tokens: 1200,
-      ...(tools ? {
-        tools: [{
-          type: 'function',
-          function: {
+  const system = messages.find((message) => message.role === 'system')?.content ?? ''
+  const contents = messages.filter((message) => message.role !== 'system').map((message) => {
+    if (message.role === 'tool') {
+      return {
+        role: 'user',
+        parts: [{
+          functionResponse: {
             name: 'query_data_view',
-            description: 'Read up to 100 rows from one approved LIFEOS view. Use this to get personal data before answering.',
-            parameters: {
-              type: 'object',
-              properties: {
-                view: { type: 'string', enum: allowedViews },
-              },
-              required: ['view'],
-              additionalProperties: false,
-            },
+            response: { result: message.content ?? '' },
           },
         }],
-        tool_choice: 'auto',
-      } : {}),
-    }),
-    signal: AbortSignal.timeout(45_000),
+      }
+    }
+    if (message.role === 'assistant') {
+      return {
+        role: 'model',
+        parts: [
+          ...(message.content ? [{ text: message.content }] : []),
+          ...(message.tool_calls ?? []).map((call) => ({
+            functionCall: {
+              name: call.function.name,
+              args: JSON.parse(call.function.arguments),
+            },
+          })),
+        ],
+      }
+    }
+    return { role: 'user', parts: [{ text: message.content ?? '' }] }
   })
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': apiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: { maxOutputTokens: 1200, temperature: 0.3 },
+        ...(tools ? {
+          tools: [{
+            functionDeclarations: [{
+              name: 'query_data_view',
+              description: 'Read up to 100 rows from one approved LIFEOS view. Use this to get personal data before answering.',
+              parameters: {
+                type: 'OBJECT',
+                properties: {
+                  view: { type: 'STRING', enum: allowedViews },
+                },
+                required: ['view'],
+              },
+            }],
+          }],
+          toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+        } : {}),
+      }),
+      signal: AbortSignal.timeout(45_000),
+    },
+  )
 
-  if (!response.ok) return { error: 'AI provider request failed', status: response.status } as const
+  if (!response.ok) {
+    const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 502
+    return { error: 'Google Gemini request failed. Check the API key, model access, and quota.', status } as const
+  }
   const payload = await response.json()
-  const message = payload.choices?.[0]?.message as ProviderMessage | undefined
-  if (!message) return { error: 'AI provider returned an invalid response', status: 502 } as const
-  return { message } as const
+  const parts = payload.candidates?.[0]?.content?.parts ?? []
+  if (!Array.isArray(parts)) return { error: 'Google Gemini returned an invalid response', status: 502 } as const
+  const textContent = parts.filter((part: { text?: string }) => typeof part.text === 'string')
+    .map((part: { text: string }) => part.text).join('\n').trim()
+  const functionCalls = parts.filter((part: { functionCall?: unknown }) => part.functionCall)
+  const toolCalls = functionCalls.map((part: { functionCall: { name: string; args?: unknown } }, index: number) => ({
+    id: `gemini_call_${index}_${Date.now()}`,
+    type: 'function' as const,
+    function: {
+      name: part.functionCall.name,
+      arguments: JSON.stringify(part.functionCall.args ?? {}),
+    },
+  }))
+  if (!textContent && toolCalls.length === 0) return { error: 'Google Gemini returned an empty response', status: 502 } as const
+  return {
+    message: {
+      role: 'assistant' as const,
+      content: textContent || null,
+      ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
+    },
+  } as const
 }
 
 async function generateAnswer(
@@ -134,7 +185,7 @@ async function generateAnswer(
     messages.push(assistantMessage)
     const toolCalls = assistantMessage.tool_calls ?? []
     if (toolCalls.length === 0) {
-      if (!assistantMessage.content?.trim()) return { error: 'AI provider returned an empty answer', status: 502 }
+      if (!assistantMessage.content?.trim()) return { error: 'Google Gemini returned an empty answer', status: 502 }
       return { answer: assistantMessage.content, sources: [...sources] }
     }
 
@@ -204,7 +255,7 @@ Deno.serve(async (request: Request) => {
     .maybeSingle()
   if (settingsError) return jsonResponse({ error: 'Could not verify AI settings' }, 500)
 
-  const configured = Boolean(Deno.env.get('OPENAI_API_KEY'))
+  const configured = Boolean(Deno.env.get('GEMINI_API_KEY'))
   if (body.action === 'status') {
     return jsonResponse({
       enabled: settings?.ai_enabled === true,
