@@ -94,10 +94,21 @@ async function callProvider(messages: ProviderMessage[], apiKey: string, tools =
         }],
       }
     }
-    return {
-      role: message.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: message.content ?? '' }],
+    if (message.role === 'assistant') {
+      return {
+        role: 'model',
+        parts: [
+          ...(message.content ? [{ text: message.content }] : []),
+          ...(message.tool_calls ?? []).map((call) => ({
+            functionCall: {
+              name: call.function.name,
+              args: JSON.parse(call.function.arguments),
+            },
+          })),
+        ],
+      }
     }
+    return { role: 'user', parts: [{ text: message.content ?? '' }] }
   })
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'}:generateContent`,
