@@ -203,3 +203,13 @@ td { padding-top: 13px; padding-bottom: 13px; }
   .overview-metrics .stat-card > strong { font-size: 19px; }
   .overview-section-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
 }
+
+
+/* Grouped primary navigation */
+.sidebar { display: flex; flex-direction: column; }
+.nav-list { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 2px 18px; scrollbar-width: thin; scrollbar-color: rgba(150,160,174,.2) transparent; }
+.nav-group { display: grid; gap: 4px; margin: 0 0 15px; }
+.nav-group-label { margin: 8px 12px 5px; color: #697687; font-size: 9px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+.sidebar.collapsed .nav-group { margin-bottom: 11px; }
+.sidebar.collapsed .nav-group-label { display: none; }
+:root.light .nav-group-label { color: #89919b; }
