@@ -625,6 +625,7 @@ export function InvestmentsPage() {
     </section>
 
     <section className="panel stage3-panel"><div className="panel-heading"><h2>Investment transaction history</h2></div>
+      <p className="field-hint">To correct a posted financial transaction, reverse it with a reason and record the corrected transaction. This preserves the audit trail and contribution history.</p>
       {!transactions.length ? <EmptyState title="No investment transactions yet" action="Record a buy, deposit, dividend, or other transaction." /> :
         <div className="record-list">{transactions.map((transaction) => {
           const transactionAccount = accounts.find((item) => item.id === transaction.investment_account_id)
