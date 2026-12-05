@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/**'
+      - 'supabase/functions/**'
       - '.github/workflows/supabase-migrations.yml'
   workflow_dispatch:
 
@@ -35,3 +36,4 @@ jobs:
           supabase functions deploy ai-analyst
           supabase functions deploy delete-account
           supabase functions deploy export-user-data
+          supabase functions deploy notifications-dispatch
