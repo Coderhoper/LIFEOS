@@ -79,6 +79,7 @@ export function AttachmentPanel({
   const userId = session?.user.id
   const documentsQuery = useDocuments(userId)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [dragActive, setDragActive] = useState(false)
   const [name, setName] = useState('')
   const [category, setCategory] = useState<string>('other')
   const [description, setDescription] = useState('')
@@ -197,6 +198,7 @@ export function AttachmentPanel({
     },
     onSuccess: async () => {
       setSelectedFile(null)
+      setDragActive(false)
       setName('')
       setDescription('')
       setErrorMessage('')
@@ -334,10 +336,19 @@ export function AttachmentPanel({
     {linkedDocuments.isError && <p className="inline-error" role="alert">{linkedDocuments.error.message}</p>}
     {allTags.isError && <p className="inline-error" role="alert">{allTags.error.message}</p>}
     <form className="form-grid attachment-upload-form" onSubmit={(event) => { event.preventDefault(); upload.mutate() }}>
-      <label className="span-two">Choose a file
-        <input type="file" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.webp,.gif,.txt,.csv" onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)} required />
-        <small className="field-hint">PDF, DOCX, XLSX, JPEG, PNG, WebP, GIF, TXT, or CSV.</small>
-      </label>
+      <div
+        className={"vault-dropzone span-two " + (dragActive ? "is-dragging" : "") + (upload.isPending ? " is-uploading" : "")}
+        onDragOver={(event) => { event.preventDefault(); if (!upload.isPending) setDragActive(true) }}
+        onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false) }}
+        onDrop={(event) => { event.preventDefault(); setDragActive(false); if (!upload.isPending) setSelectedFile(event.dataTransfer.files?.[0] ?? null) }}
+      >
+        <span className="vault-dropzone-icon" aria-hidden="true">↑</span>
+        <label>Choose a file or drag it here
+          <input type="file" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.webp,.gif,.txt,.csv" disabled={upload.isPending} onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)} />
+        </label>
+        <small className="field-hint">PDF, DOCX, XLSX, JPEG, PNG, WebP, GIF, TXT, or CSV · up to 20 MB</small>
+        {selectedFile && <div className="vault-selected-file"><strong>{selectedFile.name}</strong><span>{(selectedFile.size / 1048576).toFixed(2)} MB</span><button type="button" className="text-button" disabled={upload.isPending} onClick={() => setSelectedFile(null)}>Remove</button></div>}
+      </div>
       <label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={240} placeholder={selectedFile?.name ?? 'Document name'} /></label>
       <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}>{documentCategories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label className="span-two">Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} /></label>
