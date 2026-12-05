@@ -452,7 +452,7 @@ export function InvestmentsPage() {
     saveAllocations.mutate(allocations)
   }
 
-  return <div>
+  return <div className="investments-page">
     <div className="page-heading"><div><p className="eyebrow">Portfolio</p><h1>Investments</h1><p className="page-subtitle">Manual transactions and valuations only. No prices or holdings are fabricated.</p></div></div>
     <div className="integration-note"><strong>Market data:</strong> {marketDataQuery.data?.[0]?.status === 'configured' ? 'Configured' : 'Not configured'} · prices and valuations are manual.</div>
     {!isOnline && <p className="inline-error" role="status">You're offline – changes to investment records need a connection.</p>}
