@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Target, TrendingUp, UserRound, WalletCards, Receipt, X } from 'lucide-react'
+import { Activity, BarChart3, Bot, BriefcaseBusiness, CalendarDays, ChevronLeft, CircleDollarSign, FileText, FolderKanban, Gauge, Goal, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, Settings, Eye, EyeOff, Target, TrendingUp, UserRound, WalletCards, Receipt, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useApplicationSettings } from '../hooks/useApplicationSettings'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -41,6 +41,7 @@ const mobileTabs = [
 
 export function AppShell() {
   const [collapsed,setCollapsed] = useState(false)
+  const [privacyHidden, setPrivacyHidden] = useState(() => { try { return localStorage.getItem('atlas-privacy-hidden') === 'true' } catch { return false } })
   const [moreOpenAtPath,setMoreOpenAtPath] = useState<string | null>(null)
   const [userMenuOpen,setUserMenuOpen] = useState(false)
   const [signOutError,setSignOutError] = useState('')
@@ -87,6 +88,8 @@ export function AppShell() {
       await queryClient.invalidateQueries({ queryKey: ['application-settings', session?.user.id] })
     },
   })
+
+  useEffect(() => { document.documentElement.classList.toggle('privacy-hidden', privacyHidden); try { localStorage.setItem('atlas-privacy-hidden', String(privacyHidden)) } catch { /* privacy mode remains active for this session */ } }, [privacyHidden])
 
   const pageTitle = items.find(([,path]) => path === location.pathname)?.[0] ?? 'ATLAS'
 
@@ -147,12 +150,13 @@ export function AppShell() {
           })}
         </nav>
       </aside>
-      <main className="main-area">
+      <main className={`main-area page-${location.pathname.split("/")[1] || "overview"}`}>
         {!isOnline && <OfflineBanner/>}
         <header className="topbar">
           <div className="topbar-title">{pageTitle}</div>
           <GlobalSearch/>
           <div className="topbar-actions">
+            <button className="icon-button privacy-toggle" onClick={() => setPrivacyHidden((value) => !value)} aria-label={privacyHidden ? "Show financial values" : "Hide financial values"} aria-pressed={privacyHidden} title={privacyHidden ? "Show values" : "Hide values"}>{privacyHidden ? <Eye size={17}/> : <EyeOff size={17}/>}</button>
             <NotificationMenu/>
             <QuickAddMenu/>
             <ThemeToggle theme={theme} disabled={settings.isPending || updateTheme.isPending} onToggle={() => updateTheme.mutate()}/>
