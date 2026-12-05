@@ -156,6 +156,15 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
     }
   }
 
+  async function persistAvatarPath(path: string | null) {
+    if (!supabase || !userId) throw new Error('You must be signed in.')
+    // Do not upsert here: an avatar-only upsert attempts an INSERT first and
+    // violates profiles.full_legal_name NOT NULL before ON CONFLICT can update.
+    const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('user_id', userId)
+    if (error) throw error
+    await queryClient.invalidateQueries({ queryKey: ['profile', userId] })
+  }
+
   async function uploadAvatar(file: File) {
     if (!supabase || !userId || avatarBusy) return
     setAvatarBusy(true)
@@ -168,18 +177,24 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
       const previousPath = profile.avatar_path
       const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: false })
       if (uploadError) throw new Error('Avatar upload failed: ' + uploadError.message)
+
       try {
-        await saveProfile.mutateAsync({ avatar_path: path })
-        const { data, error } = await supabase.storage.from('avatars').createSignedUrl(path, 60)
-        if (error) throw error
-        setSignedAvatar(data.signedUrl)
-        if (previousPath) {
-          const { error: removeError } = await supabase.storage.from('avatars').remove([previousPath])
-          if (removeError) setErrorMessage('Avatar updated, but the previous file could not be removed: ' + removeError.message)
-        }
+        await persistAvatarPath(path)
       } catch (error) {
         const { error: cleanupError } = await supabase.storage.from('avatars').remove([path])
         throw new Error((error instanceof Error ? error.message : 'Avatar profile could not be saved.') + (cleanupError ? ' Avatar cleanup failed: ' + cleanupError.message : ''))
+      }
+
+      const { data, error } = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
+      if (error) {
+        setErrorMessage('Avatar was uploaded and saved, but its preview link could not be created: ' + error.message)
+      } else {
+        setSignedAvatar(data.signedUrl)
+        setSuccessMessage('Profile photo uploaded.')
+      }
+      if (previousPath) {
+        const { error: removeError } = await supabase.storage.from('avatars').remove([previousPath])
+        if (removeError) setErrorMessage('Avatar updated, but the previous file could not be removed: ' + removeError.message)
       }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Avatar upload failed.')
@@ -193,10 +208,11 @@ function ProfileEditor({ profile, userId }: { profile: ProfileRecord; userId: st
     setErrorMessage('')
     const path = profile.avatar_path
     try {
-      await saveProfile.mutateAsync({ avatar_path: null })
+      await persistAvatarPath(null)
       const { error } = await supabase.storage.from('avatars').remove([path])
       if (error) throw error
       setSignedAvatar('')
+      setSuccessMessage('Profile photo removed.')
     } catch (error) {
       setErrorMessage('Avatar removal failed: ' + (error instanceof Error ? error.message : 'Unknown error'))
     } finally {
