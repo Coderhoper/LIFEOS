@@ -738,3 +738,55 @@ td { padding-top: 13px; padding-bottom: 13px; }
 @media (prefers-reduced-motion: no-preference) {
   .primary-button,.nav-item,.stat-card,.panel { transition-duration: .2s; }
 }
+
+/* Consistent emerald analytics presentation across every Recharts visual. */
+.chart-card,.stage3-panel:has(.stage3-chart),.stage7-chart-panel {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 88%, var(--green-soft)), var(--surface));
+  border-color: color-mix(in srgb, var(--green) 18%, var(--border));
+}
+.stage3-chart,.stage7-chart,.stage7-report-chart {
+  position: relative;
+  min-width: 0;
+  padding: 10px 8px 4px;
+  border: 1px solid color-mix(in srgb, var(--green) 12%, var(--border));
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--green-soft) 48%, transparent), transparent 70%);
+}
+.recharts-wrapper,.recharts-surface { overflow: visible; }
+.recharts-cartesian-grid line {
+  stroke: color-mix(in srgb, var(--muted) 17%, transparent);
+  stroke-dasharray: 3 5;
+}
+.recharts-cartesian-axis-line,.recharts-cartesian-axis-tick-line { stroke: var(--border-strong); }
+.recharts-cartesian-axis-tick text,.recharts-label {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 10px;
+}
+.recharts-cartesian-axis-tick { fill: var(--muted); }
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  border: 1px solid color-mix(in srgb, var(--green) 34%, var(--border)) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent) !important;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(0,0,0,.28) !important;
+  padding: 9px 12px !important;
+}
+.recharts-tooltip-label { color: var(--text) !important; font-weight: 700; margin-bottom: 5px !important; }
+.recharts-tooltip-item { color: var(--green-text) !important; font-size: 11px !important; }
+.recharts-legend-item-text { color: var(--muted) !important; font-size: 11px; }
+.recharts-bar-rectangle path { filter: drop-shadow(0 3px 5px rgba(16,185,129,.14)); }
+.recharts-line-curve { filter: drop-shadow(0 2px 4px rgba(16,185,129,.22)); }
+.recharts-area-area { opacity: .16; }
+.recharts-dot { stroke: var(--surface) !important; stroke-width: 2px; }
+.recharts-reference-line line { stroke: var(--border-strong); stroke-dasharray: 4 4; }
+.stage3-panel .panel-heading h2,.stage7-chart-panel .panel-heading h2 { letter-spacing: -.015em; }
+.segmented-control button.active {
+  background: var(--green-soft);
+  color: var(--green-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 24%, transparent);
+}
+@media(max-width:767px) {
+  .stage3-chart,.stage7-chart,.stage7-report-chart { padding: 8px 2px 2px; border-radius: 9px; }
+}
