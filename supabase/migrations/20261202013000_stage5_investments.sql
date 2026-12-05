@@ -204,20 +204,7 @@ set search_path = public, pg_temp
 as $$
 begin
   if p_user_id is null then return; end if;
-  insert into public.target_allocations(user_id, asset_class, target_pct)
-  values
-    (p_user_id, 'nse_equity', 30),
-    (p_user_id, 'intl_equity', 30),
-    (p_user_id, 'etf', 20),
-    (p_user_id, 'money_market', 10),
-    (p_user_id, 't_bill', 10)
-  on conflict (user_id, asset_class) do nothing;
-  insert into public.contribution_targets(user_id, name, target_amount, currency, start_date, deadline)
-  select p_user_id, 'Personal investment contributions', 10000, 'USD', '2026-12-01', '2028-12-31'
-  where not exists (select 1 from public.contribution_targets where user_id = p_user_id and is_active);
-  insert into public.contribution_plans(user_id, name, source, planned_amount, currency, frequency, start_date, notes)
-  select p_user_id, 'Salary contribution plan', 'salary', 5000, 'KES', 'monthly', '2026-12-01', 'Plan only; no contribution is recorded until a deposit is verified.'
-  where not exists (select 1 from public.contribution_plans where user_id = p_user_id and name = 'Salary contribution plan');
+  -- Personal allocation targets and contribution plans are configured by each account owner.
   insert into public.integration_status(user_id, integration, status)
   values (p_user_id, 'market_data', 'not_configured')
   on conflict (user_id, integration) do nothing;
