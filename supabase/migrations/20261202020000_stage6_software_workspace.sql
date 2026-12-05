@@ -146,13 +146,7 @@ begin
     return;
   end if;
 
-  insert into public.projects(user_id, name)
-  values
-    (p_user_id, 'LIFEOS'),
-    (p_user_id, 'Business Management System'),
-    (p_user_id, 'Internal Company Communication and Issue Management System'),
-    (p_user_id, 'Billionaire Trader Academy')
-  on conflict (user_id, name) do nothing;
+  -- Personal projects are created by the signed-in account owner.
 end;
 $$;
 revoke all on function public.ensure_stage6_seed(uuid) from public, anon, authenticated;
