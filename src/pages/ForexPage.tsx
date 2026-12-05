@@ -237,9 +237,9 @@ function validateImportRow(
       return column ? row[headers.indexOf(column)] ?? '' : ''
     }
     const account = accounts.find((item) => item.name.toLowerCase() === value('account').trim().toLowerCase())
-    if (!account) throw new Error('Account name does not match an account in LIFEOS.')
+    if (!account) throw new Error('Account name does not match an account in ATLAS.')
     const instrument = instruments.find((item) => item.symbol.toLowerCase() === value('instrument').trim().toLowerCase())
-    if (!instrument) throw new Error('Instrument symbol does not match an instrument in LIFEOS.')
+    if (!instrument) throw new Error('Instrument symbol does not match an instrument in ATLAS.')
     const direction = value('direction').trim().toLowerCase()
     if (direction !== 'buy' && direction !== 'sell') throw new Error('Direction must be buy or sell.')
     const openedAt = csvDate(value('opened_at'), 'Opened at')
@@ -1175,7 +1175,7 @@ export function ForexPage() {
           const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
           const anchor = document.createElement('a')
           anchor.href = url
-          anchor.download = 'lifeos-forex-trades.csv'
+          anchor.download = 'atlas-forex-trades.csv'
           anchor.click()
           URL.revokeObjectURL(url)
         }}>Export CSV</button>
