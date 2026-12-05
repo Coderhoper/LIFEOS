@@ -187,9 +187,21 @@ export function AppShell() {
       {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpenAtPath(null)}>
         <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={(event) => event.stopPropagation()}>
           <div className="mobile-more-heading"><h2 id="mobile-more-title">All sections</h2><button className="icon-button" onClick={() => setMoreOpenAtPath(null)} aria-label="Close navigation"><X size={18}/></button></div>
-          <nav className="mobile-more-list">{items.map(([label,path,Icon]) => <NavLink key={path} to={path} end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
-            <Icon size={19}/><span>{label}</span>
-          </NavLink>)}</nav>
+          <nav className="mobile-more-list">
+            <NavLink to="/overview" end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
+              <LayoutDashboard size={19}/><span>Overview</span>
+            </NavLink>
+            {navGroups.map((group) => (
+              <details className="mobile-department" key={group.label} open={(group.paths as readonly string[]).includes(location.pathname)}>
+                <summary>{group.label}<span>{group.paths.length}</span></summary>
+                {items.filter(([,path]) => (group.paths as readonly string[]).includes(path)).map(([label,path,Icon]) => (
+                  <NavLink key={path} to={path} end onClick={() => setMoreOpenAtPath(null)} className={({isActive}) => `mobile-more-link ${isActive ? 'active' : ''}`}>
+                    <Icon size={19}/><span>{label}</span>
+                  </NavLink>
+                ))}
+              </details>
+            ))}
+          </nav>
         </section>
       </div>}
       <SessionLock session={session} timeoutMinutes={settings.data?.session_timeout_minutes ?? 30}/>
