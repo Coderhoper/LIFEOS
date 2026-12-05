@@ -9,20 +9,20 @@ export function CreditsPage() {
   const { theme, toggleTheme } = usePublicTheme()
 
   useEffect(() => {
-    document.title = 'LIFEOS — Image credits'
+    document.title = 'ATLAS — Image credits'
   }, [])
 
   return (
     <main className="credits-page">
       <header className="credits-header">
-        <Link className="landing-brand" to="/"><span className="brand-mark">LO</span><span>LIFEOS</span></Link>
+        <Link className="landing-brand" to="/"><span className="brand-mark"<img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><span>ATLAS</span></Link>
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <section className="credits-content">
-        <Link className="credits-back" to="/"><ArrowLeft size={16} /> Back to LIFEOS</Link>
+        <Link className="credits-back" to="/"><ArrowLeft size={16} /> Back to ATLAS</Link>
         <p className="landing-kicker">IMAGE SOURCES & ATTRIBUTION</p>
         <h1>Original artwork, clearly sourced.</h1>
-        <p className="credits-intro">The landing page uses original vector illustrations created for LIFEOS. No stock photography or third-party image files are used, so there are no external image licenses or photographer endorsements to imply. The dashboard preview is a hand-built product mock-up with empty values and explicitly illustrative chart artwork.</p>
+        <p className="credits-intro">The landing page uses original vector illustrations created for ATLAS plus a licensed Unsplash cosmic background. The product illustrations are original vector artwork. The dark cosmic hero background is a third-party Unsplash photograph, used under the Unsplash License. The dashboard preview is a hand-built product mock-up with empty values and explicitly illustrative chart artwork.</p>
         <div className="credits-list">
           {landingImageCredits.map((credit) => (
             <article key={credit.slot} className="credits-card">
