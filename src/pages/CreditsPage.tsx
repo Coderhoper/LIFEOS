@@ -28,10 +28,10 @@ export function CreditsPage() {
             <article key={credit.slot} className="credits-card">
               <span className="credits-icon"><Image size={20} /></span>
               <div>
-                <h2>{credit.slot === 'netWorth' ? 'Net worth showcase' : credit.slot === 'contributions' ? 'Contribution tracker showcase' : 'Forex journal showcase'}</h2>
+                <h2>{credit.slot === 'heroBackground' ? 'ATLAS cosmic hero background' : credit.slot === 'netWorth' ? 'Net worth showcase' : credit.slot === 'contributions' ? 'Contribution tracker showcase' : 'Forex journal showcase'}</h2>
                 <p>{credit.alt}</p>
                 <dl>
-                  <div><dt>Source</dt><dd><a href={credit.src} target="_blank" rel="noreferrer">View original SVG</a> · {credit.source}</dd></div>
+                  <div><dt>Source</dt><dd><a href={credit.src} target="_blank" rel="noreferrer">View source</a> · {credit.source}</dd></div>
                   <div><dt>Licence</dt><dd>{credit.license}</dd></div>
                   <div><dt>Purpose</dt><dd>Decorative product illustration; not real account data or performance.</dd></div>
                 </dl>
