@@ -46,7 +46,7 @@ create table public.expenses (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (user_id, id),
-  foreign key (user_id, budget_id) references public.monthly_budgets(user_id, id) on delete set null
+  foreign key (user_id, budget_id) references public.monthly_budgets(user_id, id) on delete set null (budget_id)
 );
 
 create table public.investment_allocation_plans (
