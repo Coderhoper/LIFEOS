@@ -63,7 +63,7 @@ export function AppShell() {
   })
   const theme = settings.data?.theme ?? 'dark'
   const savedTheme = settings.data?.theme
-  const initials = session?.user.email?.slice(0, 2).toUpperCase() ?? 'LO'
+  const initials = session?.user.email?.slice(0, 2).toUpperCase() ?? 'AT'
 
   useEffect(() => {
     if (savedTheme) document.documentElement.classList.toggle('light', savedTheme === 'light')
@@ -89,7 +89,7 @@ export function AppShell() {
     },
   })
 
-  const pageTitle = items.find(([,path]) => path === location.pathname)?.[0] ?? 'LIFEOS'
+  const pageTitle = items.find(([,path]) => path === location.pathname)?.[0] ?? 'ATLAS'
 
   async function handleSignOut() {
     try {
@@ -122,7 +122,7 @@ export function AppShell() {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${collapsed?'collapsed':''}`}>
-        <div className="brand"><div className="brand-mark">LO</div>{!collapsed&&<div><strong>LIFEOS</strong><span>Command centre</span></div>}</div>
+        <div className="brand"><div className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></div>{!collapsed&&<div><strong>ATLAS</strong><span>Personal command centre</span></div>}</div>
         <button className="collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={18}/></button>
         <nav className="nav-list" aria-label="Primary navigation">
           {navGroups.map((group) => (
@@ -161,7 +161,7 @@ export function AppShell() {
         <div className="page-content">{seedError && <p className="inline-error" role="alert">{seedError}</p>}<Outlet/></div>
       </main>
       {canInstall && !isInstalled && !installDismissed && <section className="install-banner" role="status">
-        <div><strong>Install LIFEOS</strong><span>Open your workspace as an app.</span></div>
+        <div><strong>Install ATLAS</strong><span>Open your workspace as an app.</span></div>
         <button className="secondary-button compact" onClick={() => void handleInstall()}>Install</button>
         <button className="install-dismiss" aria-label="Dismiss install suggestion" onClick={dismissInstallBanner}><X size={18}/></button>
         {installError && <p className="inline-error" role="alert">{installError}</p>}
