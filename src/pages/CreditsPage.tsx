@@ -15,7 +15,7 @@ export function CreditsPage() {
   return (
     <main className="credits-page">
       <header className="credits-header">
-        <Link className="landing-brand" to="/"><span className="brand-mark"<img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><span>ATLAS</span></Link>
+        <Link className="landing-brand" to="/"><span className="brand-mark"><img src={`${import.meta.env.BASE_URL}atlas-mark.svg`} alt="" /></span><span>ATLAS</span></Link>
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </header>
       <section className="credits-content">
