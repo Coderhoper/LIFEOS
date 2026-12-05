@@ -78,3 +78,21 @@ body{background:radial-gradient(ellipse at 80% -10%,rgba(59,130,246,.10),transpa
 @media(max-width:900px){.page-content{padding:18px 18px 28px}.topbar{padding:0 18px}.page-content:before{height:76px;margin-bottom:15px}}
 @media(max-width:600px){.page-content{padding:14px 12px 26px}.page-content:before{height:62px;border-radius:12px}.page-heading{align-items:flex-start;gap:12px;flex-wrap:wrap}.dashboard-grid{grid-template-columns:1fr}.dashboard-grid>.panel,.dashboard-grid>.dashboard-widget,.dashboard-grid>.wide,.dashboard-grid>.panel.wide{grid-column:span 1}.topbar{height:62px;padding:0 12px}.topbar-title{min-width:0;font-size:12px}.topbar-actions{gap:5px}.privacy-toggle{width:34px;height:34px}}
 .light .sidebar{background:linear-gradient(180deg,#182437,#111c2b)}.light .panel,.light .stat-card,.light .record-card,.light .dashboard-widget{background:linear-gradient(145deg,#fff,#f5f7fa);box-shadow:0 10px 30px rgba(15,23,42,.045)}.light .form-grid input,.light .form-grid select,.light .form-grid textarea,.light .table-tools input{background:#fff}
+
+
+/* Module-specific data visualisation and privacy refinements */
+.privacy-hidden .stat-value,.privacy-hidden .stage3-stat strong,.privacy-hidden .dashboard-inline-stats strong,.privacy-hidden .overview-chart-card .recharts-cartesian-axis-tick-value{filter:blur(8px);user-select:none;transition:filter .2s}
+.privacy-hidden .stat-card:hover .stat-value,.privacy-hidden .stage3-stat:hover strong,.privacy-hidden .dashboard-inline-stats:hover strong{filter:blur(0)}
+.page-forex .page-content:before{background-image:linear-gradient(90deg,rgba(8,15,26,.12),rgba(8,15,26,.42)),url("https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1800&q=85"),linear-gradient(135deg,#102b32,#101a2a)}
+.page-forex .stage3-chart{min-height:250px;border-radius:12px;background:linear-gradient(180deg,rgba(11,22,34,.55),rgba(11,22,34,.08));padding:10px}
+.page-forex .stage3-stat{position:relative;overflow:hidden}
+.page-forex .stage3-stat:after{content:"";position:absolute;right:12px;bottom:10px;width:52px;height:24px;opacity:.22;background:linear-gradient(90deg,transparent 0 8%,#34d399 8% 13%,transparent 13% 22%,#fb7185 22% 27%,transparent 27% 36%,#34d399 36% 41%,transparent 41% 50%,#34d399 50% 55%,transparent 55% 64%,#fb7185 64% 69%,transparent 69% 78%,#34d399 78% 83%,transparent 83%)}
+.page-investments .stage3-stat,.page-overview .stat-card{position:relative;overflow:hidden}
+.page-investments .stage3-stat:after,.page-overview .stat-card:after{content:"";position:absolute;right:14px;bottom:12px;width:58px;height:28px;opacity:.2;background:linear-gradient(155deg,transparent 0 20%,#d9b86c 21% 24%,transparent 25% 38%,#34d399 39% 42%,transparent 43% 58%,#d9b86c 59% 62%,transparent 63%)}
+.page-software .page-content:before{background-position:center 44%}
+.page-content:before{background-color:#111d2b}
+.overview-chart-card,.chart-card{min-width:0;overflow:hidden}
+.overview-chart,.stage3-chart{min-width:0}
+.overview-chart-grid{gap:16px}
+.overview-chart-card .panel-heading p{max-width:48ch}
+@media(max-width:700px){.page-forex .stage3-chart{min-height:210px}.overview-chart-grid{grid-template-columns:minmax(0,1fr)}}
