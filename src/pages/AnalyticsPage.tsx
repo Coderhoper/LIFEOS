@@ -63,10 +63,10 @@ function AnalyticsChart({ definition, rows }: { definition: ModuleDefinition; ro
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={points}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-          <XAxis dataKey="month" minTickGap={18} />
-          <YAxis />
-          <Tooltip formatter={(value) => [`${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${definition.unit}`, definition.title]} />
-          <Bar dataKey="value" fill="#d6b86a" radius={[4, 4, 0, 0]} />
+          <XAxis dataKey="month" minTickGap={18} tickLine={false} axisLine={false} />
+          <YAxis tickLine={false} axisLine={false} />
+          <Tooltip cursor={{ fill: "var(--green-soft)" }} contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 10 }} formatter={(value) => [`${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${definition.unit}`, definition.title]} />
+          <Bar dataKey="value" fill="var(--chart-green)" radius={[5, 5, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
