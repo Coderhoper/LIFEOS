@@ -1,3 +1,7 @@
+alter type public.asset_class add value if not exists 'currency';
+alter type public.asset_class add value if not exists 'real_estate';
+alter type public.asset_class add value if not exists 'intellectual_capital';
+
 -- Budgeting, expense tracking, investment allocation plans, and finance trend views.
 -- All user-facing tables are isolated with RLS and owner-scoped policies.
 
