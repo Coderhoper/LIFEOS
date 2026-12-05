@@ -235,8 +235,11 @@ Deno.serve(async (request: Request) => {
     auth: { autoRefreshToken: false, persistSession: false },
     global: { headers: { authorization: `Bearer ${jwt}` } },
   })
-  const { data: userData, error: authError } = await client.auth.getUser(jwt)
-  if (authError || !userData.user) return jsonResponse({ error: 'Unauthorized' }, 401)
+  // The Edge gateway has already verified this JWT (verify_jwt: true). Resolve its
+  // claims using the project's signing keys, which supports asymmetric ES256 tokens.
+  const { data: claimsData, error: claimsError } = await client.auth.getClaims(jwt)
+  const userId = claimsData?.claims?.sub
+  if (claimsError || typeof userId !== 'string') return jsonResponse({ error: 'Unauthorized' }, 401)
 
   let body: Record<string, unknown>
   try {
@@ -251,7 +254,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: settings, error: settingsError } = await client.from('application_settings')
     .select('ai_enabled')
-    .eq('user_id', userData.user.id)
+    .eq('user_id', userId)
     .maybeSingle()
   if (settingsError) return jsonResponse({ error: 'Could not verify AI settings' }, 500)
 
@@ -264,7 +267,7 @@ Deno.serve(async (request: Request) => {
     })
   }
   if (settings?.ai_enabled !== true) return jsonResponse({ error: 'AI analyst is disabled in Settings', code: 'AI_DISABLED' }, 403)
-  const apiKey = Deno.env.get('OPENAI_API_KEY')
+  const apiKey = Deno.env.get('GEMINI_API_KEY')
   if (!apiKey) return jsonResponse({ error: 'AI not configured', code: 'AI_NOT_CONFIGURED' }, 503)
 
   const { data: allowed, error: rateLimitError } = await client.rpc('rpc_consume_ai_rate_limit')
